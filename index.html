@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Crave Restobar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Pinyon+Script&family=Neuton:ital,wght@0,400;1,400&family=Caveat:wght@500&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: Goenchi's art-book restraint applied to a Vizag pub; black, real footage, flat gold
+   IDEA a spirits brand book: real concert film, an engraved legend that moves, drinks shown full-bleed like bottle shots
+   PICTURE the live concert video behind the gold crest; every section after it is a full-screen photo, film or postcard
+   COLOUR black ground, flat warm gold #c9a65e, off-white text; colour only from the photographs
+   TYPE Gloock (stand-in for Goenchi's Desire) titles, Pinyon Script kickers, Neuton italic story text, Inter 15px menu and body
+   LAYOUT every block is one full screen; text left, name right, picture behind; phone stacks name, picture, text */
+:root{color-scheme:dark;--gold:#c9a65e;--gold-l:#e2c88f;--ink:#f1ebe0;--black:#0b0a09}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--black);color:var(--ink);font:300 15px/1.7 Inter,system-ui,sans-serif;overflow-x:clip}
+img,video{display:block;max-width:100%}
+a{color:inherit}
+.kick{font-family:"Pinyon Script",cursive;font-size:clamp(22px,2vw,28px);line-height:1;margin:0 0 8px;font-weight:400;color:var(--gold-l)}
+.t{font-family:Gloock,Georgia,serif;font-weight:400;font-size:clamp(34px,4vw,56px);line-height:1;text-transform:uppercase;letter-spacing:-.005em;margin:0}
+.more{display:inline-flex;align-items:center;min-height:38px;padding:0 18px;border-radius:999px;font-size:13px;text-decoration:none;border:1px solid rgba(241,235,224,.6);margin-top:18px;transition:background .3s}
+.more:hover{background:rgba(241,235,224,.12)}
+.full{position:relative;height:100svh;min-height:560px;overflow:hidden}
+.full>video,.full>img,.full>picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="os.css">
+</head>
+<body>
+
+<style>
+.intro{position:fixed;inset:0;z-index:60;background:#000;display:grid;place-items:center;transition:opacity 1.1s ease .2s,visibility 1.3s}
+.intro.gone{opacity:0;visibility:hidden}
+.intro img{width:min(58vw,340px);animation:rise 1.8s ease both}
+@keyframes rise{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.burger{position:fixed;top:22px;right:22px;z-index:50;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);cursor:pointer;display:grid;place-items:center}
+.burger i,.burger i::before,.burger i::after{display:block;width:18px;height:1.5px;background:#f1ebe0;position:relative;content:""}
+.burger i::before{position:absolute;top:-6px}.burger i::after{position:absolute;top:6px}
+.menu{position:fixed;inset:0 0 0 auto;width:min(320px,86vw);z-index:55;background:#000;padding:90px 34px 34px;transform:translateX(102%);transition:transform .5s cubic-bezier(.7,0,.2,1);display:flex;flex-direction:column;gap:2px}
+.menu.open{transform:none}
+.menu a{font-size:15px;letter-spacing:.2px;text-decoration:none;color:#d9d2c6;padding:7px 0}
+.menu a:hover,.menu a.on{color:var(--gold-l)}
+.menu .x{position:absolute;top:22px;right:22px;width:44px;height:44px;border-radius:50%;border:1px solid #3d362c;background:none;color:#d9d2c6;font-size:16px;cursor:pointer}
+.menu small{margin-top:auto;font-size:12px;color:#857a68}
+.brand{position:fixed;top:14px;left:22px;z-index:50;display:block;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .45s,transform .45s,visibility .45s}
+.brand img{height:58px;width:auto;filter:drop-shadow(0 2px 10px rgba(0,0,0,.8))}
+.brand.on{opacity:1;visibility:visible;transform:none}
+.topfade{position:fixed;top:0;left:0;right:0;height:96px;z-index:49;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none;opacity:0;transition:opacity .45s}
+.topfade.on{opacity:1}
+.veil{position:fixed;inset:0;z-index:54;background:rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .4s}
+.veil.on{opacity:1;visibility:visible}
+</style>
+<div class="intro" id="intro" aria-hidden="true"><img src="img/logo.webp" alt=""></div>
+<div class="topfade" id="topfade"></div><a class="brand" id="brand" href="#home" aria-label="The Crave Restobar, back to top"><img src="img/logo.webp" alt=""></a>
+<a class="hdr-book" href="#book">Book a table</a>
+<button class="burger" id="burger" aria-label="Open menu"><i></i></button>
+<div class="veil" id="veil"></div>
+<nav class="menu" id="menu" aria-label="Site">
+  <button class="x" id="closeMenu" aria-label="Close menu">✕</button>
+  <a href="#home">Home</a><a href="#sagar-sunset">Sagar Sunset</a><a href="#beach-road-martini">Beach Road Martini</a><a href="#rushikonda-breeze">Rushikonda Breeze</a><a href="#dolphins-nose">Dolphin's Nose</a><a href="#nights">Nights at Crave</a><a href="#book">Book a table</a><a href="#passes">Passes & events</a><a href="#membership">Membership</a><a href="#rewards">Rewards & coupons</a><a href="#reviews">Google reviews</a><a href="#our-story">Our Story</a><a href="#find-crave">Finding Crave</a><a href="#crave-os" style="color:#857a68">Crave OS (staff)</a>
+  <small>Opp. Radisson Blu, Sagar Nagar, Vizag</small>
+</nav>
+
+<main id="view"></main>
+<style>
+.god{position:sticky;top:0;background:#000}
+.god canvas{position:absolute;inset:0;width:100%;height:100%}
+.god .txt{position:absolute;z-index:2;top:50%;transform:translateY(-50%)}
+.god .ln{max-width:min(460px,40vw);display:inline-block}
+.god .txt.r{right:max(6vw,24px);text-align:right}
+.god .txt.l{left:max(6vw,24px)}
+.god .nm{white-space:nowrap;font-family:Gloock,serif;font-weight:400;font-size:clamp(48px,8vw,150px);line-height:.9;letter-spacing:.04em;color:#ecd39b;margin:0;text-shadow:0 4px 40px rgba(0,0,0,.8)}
+.god .nm span{display:inline-block;opacity:0;transform:translateY(30px);filter:blur(8px);transition:opacity 1.1s ease,transform 1.1s ease,filter 1.1s ease}
+.god.in .nm span{opacity:1;transform:none;filter:none}
+.god .ln{font-family:Neuton,serif;font-style:italic;font-size:clamp(18px,1.6vw,23px);line-height:1.5;color:#d9c08a;margin:18px 0 0;opacity:0;transition:opacity 1.4s ease 1s}
+.god .gk{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:#9b8456;margin:0 0 14px;opacity:0;transition:opacity 1.2s ease .2s}
+.god.in .ln,.god.in .gk{opacity:1}
+@media(max-width:760px){.god .ln{max-width:none}.god .nm{font-size:clamp(44px,13vw,80px)}.god .txt{top:auto;bottom:40px;transform:none;left:20px;right:20px;max-width:none;text-align:left}}
+</style>
+
+
+<style>
+.hero>video{filter:brightness(.85)}
+.hero .sh{position:absolute;inset:0;background:radial-gradient(ellipse 34% 44% at 50% 40%,rgba(0,0,0,.62),transparent 75%),linear-gradient(rgba(0,0,0,.35),transparent 30%,transparent 70%,rgba(0,0,0,.7))}
+.hero .in{position:absolute;inset:0;display:grid;justify-items:center;align-content:start;padding-top:clamp(64px,10vh,120px);text-align:center}
+.hero .in img{width:clamp(220px,25vw,340px);filter:drop-shadow(0 4px 24px rgba(0,0,0,.9))}
+.hero .in p{margin:18px 0 0;font-size:14px;letter-spacing:.06em;color:#e6dfd2}
+.hero .down{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.1em;color:#cfc6b6;animation:nudge 2.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:translate(-50%,6px)}}
+.legend{background:#000}
+.legend canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend .hd{position:absolute;top:clamp(70px,10vh,110px);left:0;right:0;text-align:center;z-index:2}
+.legend .hd .t{color:#f3e7cc;text-shadow:0 2px 24px #000}
+.legend .sub{position:absolute;left:0;right:0;bottom:12%;padding:0 8%;text-align:center;font-family:Neuton,serif;font-style:italic;font-size:clamp(18px,2.2vw,30px);line-height:1.45;color:#fbf1dc;text-shadow:0 2px 14px #000,0 0 40px #000;transition:opacity .9s;z-index:2}
+</style>
+
+<style>
+.pour{position:sticky;top:0}
+.pour::after,.p1::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.6),transparent 32%,transparent 68%,rgba(0,0,0,.6))}
+.side{position:absolute;z-index:2;top:50%;transform:translateY(-50%)}
+.side.l{left:max(5vw,24px);top:auto;bottom:clamp(40px,10vh,100px);transform:none;max-width:30ch;font-size:15px}
+.side.r{right:max(5vw,24px);text-align:right}
+.side.r .t{font-size:clamp(40px,5.4vw,82px)}
+@media(max-width:760px){.pour::after,.p1::after{background:linear-gradient(rgba(0,0,0,.65),transparent 35%,transparent 60%,rgba(0,0,0,.75))}.side{transform:none}.side.r{top:84px;left:20px;right:20px;text-align:left}.side.l{top:auto;bottom:34px;left:20px;right:20px}}
+.nights-b>video{filter:brightness(.55)}
+.nights-b .cap{position:absolute;left:max(5vw,24px);bottom:clamp(30px,8vh,80px);z-index:2;max-width:520px}
+.foot{background:#000;border-top:1px solid #241f19;padding:54px 20px 40px;text-align:center;font-size:13px;color:#a99f8e}
+.foot img{width:120px;margin:0 auto 20px}
+.soc{display:flex;justify-content:center;gap:12px;margin-bottom:16px}
+.soc a{width:38px;height:38px;border-radius:50%;border:1px solid #4a4236;display:grid;place-items:center}
+.soc svg{width:16px;height:16px;fill:var(--gold-l)}
+.foot p{margin:4px 0}
+.note{font-size:12px;color:#8d8371}
+</style>
+
+<style>
+.gold{background:#000;color:var(--gold);padding:clamp(70px,9vw,130px) max(6vw,20px)}
+.gold .in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,90px);align-items:center}
+.gold h2{font-family:Gloock,serif;font-weight:400;font-size:clamp(40px,4.4vw,64px);line-height:1;margin:0;text-transform:uppercase;color:var(--gold)}
+.gold .lat{font-family:Neuton,serif;font-style:italic;font-size:19px;margin:4px 0 22px;color:var(--gold-l)}
+.gold p{font-family:Neuton,serif;font-style:italic;font-size:clamp(17px,1.5vw,20px);line-height:1.6;color:#d8bf86;margin:0 0 16px;max-width:44ch}
+.gold dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 34px;margin:26px 0 0;border-top:1px solid #4a3c22;padding-top:20px}
+.gold dt{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8f7a4e}
+.gold dd{margin:0;font-family:Neuton,serif;font-size:17px;color:#e8d4a6}
+.map{width:100%;height:auto}
+.map text{font-family:Gloock,serif;fill:var(--gold)}
+@media(max-width:800px){.gold .in{grid-template-columns:1fr}.gold dl{grid-template-columns:1fr 1fr}}
+.ing .cap{position:absolute;left:max(5vw,24px);bottom:clamp(30px,8vh,80px);z-index:2}
+.ing::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.65))}
+.serve{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:100svh;min-height:560px;background:#000}
+.serve figure{position:relative;margin:0;overflow:hidden;border-right:1px solid #000}
+.serve img{width:100%;height:100%;object-fit:cover;filter:brightness(.78);transition:transform 1.2s,filter .6s}
+.serve figure:hover img{transform:scale(1.05);filter:brightness(.92)}
+.serve figcaption{position:absolute;left:0;right:0;bottom:0;padding:24px 22px 30px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.serve figcaption b{display:block;font-family:Gloock,serif;font-weight:400;font-size:clamp(22px,2vw,30px);text-transform:uppercase;line-height:1.05;color:#f3e7cc}
+.serve figcaption span{font-size:13px;color:#d8d0c2}
+.serve .hd{position:absolute;z-index:2;top:clamp(60px,9vh,100px);left:0;right:0;text-align:center;pointer-events:none}
+.serve-w{position:relative}
+@media(max-width:800px){.serve{grid-template-columns:1fr 1fr;height:auto}.serve figure{aspect-ratio:3/4}.serve .hd{position:static;padding:50px 20px 24px}}
+.post{height:100svh;min-height:600px;background:#f2e7d1;color:#2a2018;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background-image:radial-gradient(rgba(120,90,40,.07) 1px,transparent 1px);background-size:5px 5px}
+.post .art{position:relative;padding:clamp(16px,2vw,28px);padding-right:0}
+.post .art img{width:100%;height:100%;object-fit:cover}
+.post .art span{position:absolute;left:clamp(34px,4vw,60px);bottom:clamp(34px,5vw,64px);font-family:Gloock,serif;font-size:clamp(38px,5vw,76px);line-height:.92;text-transform:uppercase;color:#f2e7d1;text-shadow:0 3px 18px rgba(0,0,0,.55)}
+.post .wr{position:relative;margin:clamp(16px,2vw,28px) clamp(16px,2vw,28px) clamp(16px,2vw,28px) 0;padding:clamp(28px,4vw,56px);border-left:1.5px dashed #b39d74;display:grid;grid-template-rows:auto 1fr auto}
+.post .stamp{justify-self:end;width:clamp(90px,9vw,130px);aspect-ratio:4/5;padding:6px;background:#fff;box-shadow:0 0 0 2px #fff,0 0 0 4px #d6c6a6}
+.post .stamp img{width:100%;height:100%;object-fit:cover}
+.post .pm{position:absolute;right:clamp(110px,12vw,170px);top:clamp(40px,5vw,70px);width:120px;height:120px;border:2px solid rgba(120,40,28,.5);border-radius:50%;display:grid;place-items:center;text-align:center;font-family:Gloock,serif;font-size:11px;letter-spacing:.12em;line-height:1.5;color:rgba(120,40,28,.7);transform:rotate(-14deg)}
+.post .msg{align-self:center;font-family:Caveat,cursive;font-size:clamp(26px,2.6vw,38px);line-height:1.3;color:#24245a;margin:0}
+.post .lines{display:grid;gap:14px}
+.post .lines i{display:block;border-bottom:1px solid #b39d74;font-family:Caveat,cursive;font-style:normal;font-size:24px;color:#24245a;padding-bottom:2px}
+@media(max-width:800px){.post{grid-template-columns:1fr;height:auto}.post .art{padding:16px 16px 0;height:60svh}.post .wr{border-left:0;border-top:1.5px dashed #b39d74;margin:0 16px 16px}}
+.adv>video{filter:brightness(.5)}
+.adv .cap{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:2;padding:20px}
+.adv .cap .t{font-size:clamp(46px,7vw,110px);color:#f3e7cc}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.next a{position:relative;height:56svh;min-height:300px;overflow:hidden;text-decoration:none;display:flex;align-items:end;padding:24px}
+.next img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.62);transition:transform 1.2s}
+.next a:hover img{transform:scale(1.05)}
+.next span{position:relative;font-family:Gloock,serif;font-size:clamp(22px,2.2vw,32px);text-transform:uppercase;line-height:1}
+@media(max-width:800px){.next{grid-template-columns:1fr}.next a{height:240px;min-height:0}}
+.nights{padding:clamp(100px,10vw,140px) max(5vw,16px) 70px}
+.nights .head{text-align:center;margin:0 auto 46px}
+.ngrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;max-width:1300px;margin:0 auto}
+.ncard{position:relative;min-height:480px;overflow:hidden;display:flex;flex-direction:column;justify-content:end;padding:26px}
+.ncard img,.ncard video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55)}
+.ncard>*:not(img):not(video){position:relative}
+.ncard .when{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-l)}
+.ncard h3{font-family:Gloock,serif;font-weight:400;font-size:clamp(28px,2.6vw,38px);line-height:1;text-transform:uppercase;margin:8px 0}
+.ncard p{margin:0;font-size:14px}
+.feat{grid-column:1/-1;min-height:70svh}.feat h3{font-size:clamp(44px,6vw,88px)}
+.story-b{padding:clamp(100px,10vw,140px) max(5vw,16px) 70px}
+.srow{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px);align-items:center;max-width:1200px;margin:0 auto 80px}
+.srow img{width:100%;aspect-ratio:4/5;object-fit:cover}.srow.flip img{order:2}
+.srow h3{font-family:Gloock,serif;font-weight:400;font-size:clamp(30px,3.2vw,46px);line-height:1.05;text-transform:uppercase;margin:0 0 14px}
+.srow p{font-family:Neuton,serif;font-style:italic;font-size:19px;color:#d8bf86}
+@media(max-width:760px){.srow{grid-template-columns:1fr}.srow.flip img{order:0}}
+.findp{min-height:100svh;background:#000;padding:clamp(100px,10vw,140px) max(6vw,20px) 60px}
+.findp .in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,90px);align-items:center}
+.findp .addr{font-family:Neuton,serif;font-style:italic;font-size:20px;color:#d8bf86;line-height:1.6}
+.findp b{display:block;font-family:Inter,sans-serif;font-style:normal;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8f7a4e;margin:22px 0 4px}
+@media(max-width:800px){.findp .in{grid-template-columns:1fr}}
+</style>
+
+<script src="qrcode.js"></script>
+<script src="os.js"></script>
+<script>
+{
+const D=[
+ {id:'sagar-sunset',name:'Sagar Sunset',wide:'img/sunset-wide.jpg',tall:'img/sunset.jpg',ing:'img/sunset-ing.jpg',pos:'30% 50%',
+  lt:'Layered like the sky over Sagar Nagar at six: violet on top, orange underneath, a wheel of orange riding the rim.',
+  sci:'Butterfly-pea, orange & passion fruit',story:['Vodka shaken with butterfly-pea flower turns the glass violet. Fresh orange and passion fruit sink beneath it, so every sip moves from dusk into sunset.','Every evening the sky over the beach road does the same thing. We put it in a glass so the evening never has to end.'],
+  notes:'Orange, passion fruit, floral',strength:'Medium',glass:'Wine glass',ingCap:'Fresh oranges, pressed every evening',
+  serve:['Fill a wine glass with ice','Pour 60 ml orange & passion fruit','Float 45 ml butterfly-pea vodka','Finish with an orange wheel'],
+  post:'Watched the sky turn violet over the beach road, then ordered it in a glass. Vizag sunsets never end at Crave.'},
+ {id:'beach-road-martini',name:'Beach Road Martini',wide:'img/martini-wide.jpg',tall:'img/martini.jpg',ing:'img/martini-ing.jpg',pos:'70% 50%',
+  lt:'Stirred cold and served on a gold stem. Our nod to the late-night drive down Beach Road.',
+  sci:'Vodka, dry vermouth & orange bitters',story:['Vodka and dry vermouth stirred long over ice with a dash of orange bitters, strained into a frosted sugar-rim glass and finished with a twist of lime.','Made for the hour after midnight, when the beach road is empty and the city finally slows down.'],
+  notes:'Citrus peel, crisp, dry',strength:'Strong',glass:'Martini glass',ingCap:'Orange bitters and lime, cut to order',
+  serve:['Measure 60 ml vodka','Stir 30 seconds over ice','Double strain into a frosted glass','Twist lime peel over the top'],
+  post:'Drove down Beach Road with the windows down and ended up at Crave. One martini turned into the best night of the trip.'},
+ {id:'rushikonda-breeze',name:'Rushikonda Breeze',wide:'img/breeze-wide.jpg',tall:'img/breeze.jpg',ing:'img/breeze-ing.jpg',pos:'25% 55%',
+  lt:'Cucumber and mint layered over dark berry, served under a cloud of smoke like mist over the hills.',
+  sci:'Gin, cucumber, mint & berry',story:['Gin muddled with cucumber and garden mint, layered over a berry base and topped with crushed ice, then smoked at the table.','Named for the hills above Rushikonda beach, where the sea mist rolls in green and cool.'],
+  notes:'Cucumber, mint, dark berry',strength:'Medium',glass:'Highball',ingCap:'Cucumber and mint, cut fresh for every pour',
+  serve:['Measure 60 ml gin','Build over cucumber and mint','Layer 15 ml berry syrup','Smoke under a cloche'],
+  post:'Sat on the terrace with a Rushikonda Breeze while the DJ warmed up. The smoke clears, the night begins.'},
+ {id:'dolphins-nose',name:"Dolphin's Nose",wide:'img/dolphin-wide.jpg',tall:'img/dolphin.jpg',ing:'img/dolphin-ing.jpg',pos:'50% 50%',
+  lt:'Red wine and brandy swirled under electric blue light, named for the headland that guards the port.',
+  sci:'Red wine, brandy & red fruit',story:['A sangria built on red wine and brandy, lifted with orange and red fruit and poured into a big bowl glass over a curl of smoke.','Dolphin\'s Nose has watched every ship come into Vizag for a century. This one is for sharing while you watch with it.'],
+  notes:'Dark cherry, orange, warm spice',strength:'Light',glass:'Bowl glass',ingCap:'Red fruit and orange, steeped since the afternoon',
+  serve:['Measure 90 ml house sangria','Add 30 ml brandy','Pour over ice into a bowl glass','Share between two'],
+  post:"Watched the ships come in past Dolphin's Nose, then shared one of these at Crave. Big glass, bigger night."}
+];
+const NIGHTS=[
+ {when:'Saturday · 5 December',title:'The Super Cowboy is back',vid:'vid/nights.mp4',img:'vid/nights.jpg',text:"Vizag's wildest night rides into Crave again. Big music, bigger crowd.",feat:1},
+ {when:'Every Wednesday',title:'Love Vibes Night',img:'img/djpink.jpg',text:'DJ night with free shots for ladies from 7 to 10 PM.'},
+ {when:'Fridays',title:'Ladies Night',img:'img/djgreen.jpg',text:'Tollywood and Bollywood on the decks, 8 to 10 PM.'},
+ {when:'Weekends',title:'Tolly · Bolly DJ Nights',img:'img/djblue.jpg',text:'Guest DJs and theme nights. New line-up every week on Instagram.'}
+];
+const GODS=[
+ {k:'dionysus',name:'Dionysus',greek:'ΔΙΌΝΥΣΟΣ',side:'r',line:'God of wine, revelry and nights that run long. Every glass at Crave is raised in his name.',lx:.36,ly:.2},
+ {k:'poseidon',name:'Poseidon',greek:'ΠΟΣΕΙΔΏΝ',side:'r',line:'Lord of the sea that keeps Vizag\'s rhythm. The Bay of Bengal is never far from the bar.',lx:.4,ly:.25},
+ {k:'apollo',name:'Apollo',greek:'ἈΠΌΛΛΩΝ',side:'l',line:'God of music and light. On DJ nights at Crave, he takes the decks.',lx:.75,ly:.15}
+];
+const godSec=g=>`<section class="full god" data-god="${g.k}" aria-label="${g.name}"><canvas></canvas><div class="txt ${g.side}"><p class="gk">${g.greek}</p><h2 class="nm">${[...g.name.toUpperCase()].map((c,i)=>`<span style="transition-delay:${i*90}ms">${c}</span>`).join('')}</h2><p class="ln">${g.line}</p></div></section>`;
+const POEM=['When the shore fell quiet and the city slept early,','the sea grew restless, the moon grew surly.','A hunger rose up from the Sagar Nagar sand,','for music and fire and a glass in each hand.','The fishermen came, the dancers, the brave.','They lit up a corner and named it Crave.','The waves keep the rhythm, the moon keeps the light.','Come hungry, leave happy. Crave never says goodnight.'];
+const SERVE=['img/s1.jpg','img/s2.jpg','img/s3.jpg','img/s4.jpg'];
+const $=s=>document.querySelector(s),V=$('#view');
+const vid=(src,poster)=>`<video src="${src}" poster="${poster}" autoplay muted loop playsinline preload="auto"></video>`;
+const pic=d=>`<picture><source media="(max-width:760px)" srcset="${d.tall}"><img src="${d.wide}" alt="${d.name} cocktail" style="object-position:${d.pos}" loading="lazy"></picture>`;
+const map=`<svg class="map" viewBox="0 0 520 440" role="img" aria-label="Gold line map of the Vizag coast with Crave marked at Sagar Nagar">
+ <path d="M40 430 C 80 392 110 372 140 352 C 168 334 176 312 198 300 C 214 292 214 276 230 270 C 252 262 262 244 282 232 C 300 222 306 204 326 194 C 350 182 360 160 384 148 C 410 136 428 112 452 96 C 470 84 486 62 506 44" fill="none" stroke="#c9a65e" stroke-width="2"/>
+ <path d="M40 430 C 80 392 110 372 140 352 C 168 334 176 312 198 300 C 214 292 214 276 230 270 C 252 262 262 244 282 232 C 300 222 306 204 326 194 C 350 182 360 160 384 148 C 410 136 428 112 452 96 C 470 84 486 62 506 44 L 506 0 L 0 0 L 0 430Z" fill="#c9a65e" fill-opacity=".06"/>
+ ${[60,90,120,150,180].map(o=>`<path d="M${120+o} 440 C ${170+o} 400 ${220+o} 360 ${270+o} 300 C ${310+o} 250 ${360+o} 190 ${420+o} 120" fill="none" stroke="#c9a65e" stroke-opacity="${.32-o/700}" stroke-width="1" stroke-dasharray="2 6"/>`).join('')}
+ <g fill="#c9a65e"><circle cx="198" cy="300" r="4"/><circle cx="282" cy="232" r="4"/><circle cx="326" cy="194" r="4"/></g>
+ <text x="150" y="318" font-size="14" text-anchor="end">Dolphin's Nose</text><text x="236" y="224" font-size="14" text-anchor="end">Kailasagiri</text><text x="314" y="182" font-size="14" text-anchor="end">Rushikonda</text>
+ <circle cx="384" cy="148" r="16" fill="none" stroke="#e2c88f" stroke-width="1.5"/><circle cx="384" cy="148" r="6" fill="#e2c88f"/>
+ <path d="M396 156 L 430 196 L 510 196" fill="none" stroke="#e2c88f" stroke-width="1"/><text x="510" y="216" font-size="17" text-anchor="end" fill="#e2c88f">SAGAR NAGAR</text><text x="510" y="234" font-size="11" text-anchor="end" font-family="Inter" letter-spacing="2" fill="#8f7a4e">THE CRAVE RESTOBAR</text>
+ <text x="30" y="64" font-size="44">VIZAG</text><text x="32" y="90" font-size="13" font-family="Inter" letter-spacing="3">ANDHRA PRADESH</text>
+ <text x="330" y="330" font-size="15" font-style="italic" font-family="Neuton" fill="#8f7a4e">Bay of Bengal</text></svg>`;
+const foot=`<footer class="foot"><img src="img/logo.webp" alt="Crave Restobar emblem"><div class="soc"><a href="https://www.instagram.com/_thecraverestobar_/" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4ZM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4ZM12 2.2c2.7 0 3 0 4 .1 2.7.1 4 1.4 4.1 4.1.1 1 .1 1.3.1 4s0 3-.1 4c-.1 2.7-1.4 4-4.1 4.1-1 .1-1.3.1-4 .1s-3 0-4-.1c-2.7-.1-4-1.4-4.1-4.1-.1-1-.1-1.3-.1-4s0-3 .1-4C3.9 3.7 5.3 2.4 8 2.3c1-.1 1.3-.1 4-.1Z"/></svg></a><a href="https://www.zomato.com/visakhapatnam/the-crave-resto-bar-yendada-vizag/order" aria-label="Zomato"><svg viewBox="0 0 24 24"><path d="M5 7h9l-7 10h8v1H4l7-10H5z"/></svg></a><a href="#find-crave" aria-label="Find Crave"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></a></div><p>© 2026 The Crave Restobar · Reservations 96769 66574</p><p>Opp. Radisson Blu, Sagar Nagar, Visakhapatnam 530045 · Please drink responsibly</p></footer>`;
+window.CRAVE_FOOT=foot;
+
+const home=()=>`
+<header class="full hero">${vid('vid/hero.mp4','vid/hero.jpg')}<div class="sh"></div>
+ <div class="in"><img src="img/logo.webp" alt="The Crave Restobar"><p>Good food. Great drinks. Endless vibes.</p></div><div class="down">Scroll</div></header>
+<section class="full legend" aria-label="The Legend of the Craving"><canvas id="lcv"></canvas><div class="hd"><p class="kick">The Spirit of Vizag</p><h2 class="t">The Legend of the Craving</h2></div><div class="sub" id="lsub"></div></section>
+<section>${D.map((d,i)=>`<article class="full pour">${pic(d)}
+ <p class="side l">${d.lt}</p><div class="side r"><p class="kick">Spirited Nights</p><h3 class="t">${d.name.replace(' ','<br>')}</h3><a class="more" href="#${d.id}">Read More</a></div></article>${GODS[i]?godSec(GODS[i]):''}`).join('')}</section>
+<section class="feat-strip"><div class="wrap"><p class="kick">Plan your night</p><h2 class="t">Everything, in one place</h2><div class="fgrid">
+ <a href="#book"><b>Book a table</b><span>Pick a night, a time and a spot. QR confirmation on WhatsApp.</span></a>
+ <a href="#passes"><b>Passes & events</b><span>Event-night entry passes, one QR for your whole group.</span></a>
+ <a href="#membership"><b>Membership</b><span>Skip cover charges, priority entry, more points.</span></a>
+ <a href="#rewards"><b>Rewards & coupons</b><span>Earn Crave points. Use partner coupons across Vizag.</span></a>
+ <a href="#reviews"><b>Review us</b><span>Loved the night? Tell Google and earn 100 points.</span></a></div></div></section>
+<section class="full nights-b">${vid('vid/nights.mp4','vid/nights.jpg')}<div class="cap"><p class="kick">Nights at Crave</p><h2 class="t">Endless vibes</h2><a class="more" href="#nights">See this week</a></div></section>${foot}`;
+
+const page=d=>`
+<section class="full p1">${pic(d)}<p class="side l">${d.lt}</p><div class="side r"><p class="kick">Spirited Nights</p><h1 class="t">${d.name.replace(' ','<br>')}</h1></div></section>
+<section class="gold"><div class="in"><div><h2>${d.name}</h2><p class="lat">${d.sci}</p>${d.story.map(s=>`<p>${s}</p>`).join('')}
+ <dl><div><dt>Tasting notes</dt><dd>${d.notes}</dd></div><div><dt>Strength</dt><dd>${d.strength}</dd></div><div><dt>Served in</dt><dd>${d.glass}</dd></div></dl></div>${map}</div></section>
+<section class="full ing"><img src="${d.ing}" alt="" loading="lazy"><div class="cap"><p class="kick">Crafted with</p><h2 class="t">${d.ingCap}</h2></div></section>
+<section class="serve-w"><div class="serve"><div class="hd"><p class="kick">The perfect serve</p></div>${d.serve.map((s,i)=>`<figure><img src="${SERVE[i]}" alt="" loading="lazy"><figcaption><b>${s}</b></figcaption></figure>`).join('')}</div></section>
+<section class="post"><div class="art"><img src="img/shore.jpg" alt="Engraving of a coastal shore with boats" loading="lazy"><span>Greetings<br>from Vizag</span></div>
+ <div class="wr"><div class="stamp"><img src="${d.tall}" alt=""></div><div class="pm">VIZAG<br>530045<br>✦ CRAVE ✦</div><p class="msg">${d.post}</p><div class="lines"><i>To: everyone who hasn't been yet</i><i>The Crave Restobar, Sagar Nagar</i><i>Visakhapatnam 530045</i></div></div></section>
+<section class="full adv">${vid('vid/hero.mp4','vid/hero.jpg')}<div class="cap"><div><p class="kick">Spirited Adventures</p><h2 class="t">Best with a crowd</h2><a class="more" href="#nights">Nights at Crave</a></div></div></section>
+<section class="next">${D.filter(x=>x!==d).map(x=>`<a href="#${x.id}"><img src="${x.tall}" alt="" loading="lazy"><span>${x.name}</span></a>`).join('')}</section>
+<p class="note" style="text-align:center;padding:14px 20px;margin:0">Recipes and serve steps are draft copy for the Crave team to approve.</p>${foot}`;
+
+const nights=()=>`<section class="nights"><div class="head"><p class="kick">Endless vibes</p><h1 class="t" style="font-size:clamp(46px,6vw,86px)">Nights at Crave</h1><p>Tables go fast on event nights. Call 96769 66574 to reserve.</p></div>
+<div class="ngrid">${NIGHTS.map(n=>`<article class="ncard${n.feat?' feat':''}">${n.vid?vid(n.vid,n.img):`<img src="${n.img}" alt="" loading="lazy">`}<span class="when">${n.when}</span><h3>${n.title}</h3><p>${n.text}</p></article>`).join('')}</div>
+<p class="note" style="text-align:center;margin-top:20px">Line-up from Crave's recent Instagram nights; check @_thecraverestobar_ for the latest.</p></section>${foot}`;
+const story=()=>`<section class="story-b"><div style="text-align:center;max-width:760px;margin:0 auto 70px"><p class="kick">Vizag never sleeps</p><h1 class="t" style="font-size:clamp(42px,6vw,84px)">Crave never says goodnight</h1></div>
+<div class="srow"><img src="img/martini.jpg" alt="Martini with a lime twist" loading="lazy"><div><h3>Poured as honestly as the coast that inspires it.</h3><p>Every signature drink starts with fruit pressed that evening, house syrups and a measured pour.</p></div></div>
+<div class="srow flip"><img src="img/djblue.jpg" alt="DJ at the decks facing the crowd" loading="lazy"><div><h3>Committed to the night & the music.</h3><p>From Love Vibes Wednesdays to The Super Cowboy, Crave books the DJs and theme nights Vizag talks about all week.</p></div></div>
+<p class="note" style="text-align:center">Story copy is draft text for the Crave team to approve. Photos: Unsplash; videos: Pexels (free licences); engravings: public-domain prints.</p></section>${foot}`;
+const find=()=>`<section class="findp"><div class="in"><div><p class="kick">Finding Crave</p><h1 class="t" style="font-size:clamp(44px,5.5vw,80px);color:var(--gold)">Opposite<br>Radisson Blu</h1>
+<div class="addr"><b>Address</b>The Crave Restobar, Sagar Nagar<br>Endada, Visakhapatnam 530045<b>Reservations</b>96769 66574 · 70640 29256 · 63045 56905<b>Order in</b><a href="https://www.swiggy.com/city/vizag/the-crave-restobar-madhurawada-rest1297932">Swiggy</a> · <a href="https://www.zomato.com/visakhapatnam/the-crave-resto-bar-yendada-vizag/order">Zomato</a></div>
+<a class="more" href="https://www.google.com/maps/search/?api=1&query=The+Crave+Restobar+Sagar+Nagar+Visakhapatnam">Open directions in Google Maps</a></div>${map}</div></section>${foot}`;
+
+/* legend film: the engraving animated, always playing */
+let raf=0,io=null;
+function legendFilm(){
+  const c=$('#lcv');if(!c)return;const x=c.getContext('2d'),img=new Image(),sub=$('#lsub');img.src='img/legend-film.jpg';
+  const DUR=40,MX=.417,MY=.52,HZ=.59,SEA2=.84;let ready=false,last=-2,on=false;img.onload=()=>ready=true;
+  const noise=document.createElement('canvas');noise.width=noise.height=160;{const n=noise.getContext('2d'),d=n.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=20}n.putImageData(d,0,0)}
+  const t0=performance.now();
+  const draw=now=>{raf=requestAnimationFrame(draw);const T=(now-t0)/1000,t=T%DUR,k=t/DUR;
+    const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+    if(!ready){x.fillStyle='#000';x.fillRect(0,0,W,H);return}
+    const iw=img.width,ih=img.height,cov=Math.max(W/iw,H/ih),z=1.18-.14*(.5-.5*Math.cos(k*Math.PI*2)),sw=W/(cov*z),sh=H/(cov*z);
+    const cx=iw*(.38+.1*k),cy=ih*(.52+.03*Math.sin(k*Math.PI*2));const sx=Math.min(Math.max(cx-sw/2,0),iw-sw),sy=Math.min(Math.max(cy-sh/2,0),ih-sh);
+    const toX=u=>(u*iw-sx)/sw*W,toY=v=>(v*ih-sy)/sh*H;
+    x.globalCompositeOperation='source-over';x.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+    const y0=Math.max(0,toY(HZ)),y1=Math.min(H,toY(SEA2)),st=Math.max(2,Math.round(3*W/1400));
+    for(let y=y0;y<y1;y+=st){const f=(y-y0)/(y1-y0+1),off=Math.sin(y*.04+T*1.5)*(1.2+f*6)*(W/1400);x.drawImage(img,sx,sy+(y/H)*sh,sw,sh*st/H,off,y,W,st+.5)}
+    const mx=toX(MX),my=toY(MY),p=.8+.2*Math.sin(T*1.2);x.globalCompositeOperation='screen';
+    const g=x.createRadialGradient(mx,my,0,mx,my,W*.3);g.addColorStop(0,`rgba(255,244,214,${.5*p})`);g.addColorStop(.3,`rgba(255,226,170,${.14*p})`);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+    for(let i=0;i<24;i++){const yy=toY(HZ)+i*(toY(SEA2)-toY(HZ))/24,wv=(7+i*1.5)*(W/1200),fl=.5+.5*Math.sin(T*3+i*1.7);x.fillStyle=`rgba(255,246,220,${.16*fl})`;x.fillRect(mx-wv+Math.sin(T*2+i)*wv*.6,yy,wv*2,Math.max(1.5,2*W/1400))}
+    x.globalCompositeOperation='multiply';const v=x.createRadialGradient(W/2,H/2,H*.38,W/2,H/2,W*.72);v.addColorStop(0,'#fff');v.addColorStop(1,'#2a2014');x.fillStyle=v;x.fillRect(0,0,W,H);
+    x.globalCompositeOperation='overlay';x.save();x.translate(Math.random()*160,Math.random()*160);x.fillStyle=x.createPattern(noise,'repeat');x.fillRect(-160,-160,W+320,H+320);x.restore();x.globalCompositeOperation='source-over';
+    const li=t<3?-1:Math.min(POEM.length-1,Math.floor((t-3)/((DUR-5)/POEM.length)));
+    if(li!==last){last=li;sub.style.opacity=0;setTimeout(()=>{sub.textContent=li<0?'':POEM[li];sub.style.opacity=1},500)}};
+  io=new IntersectionObserver(es=>{const vis=es[0].isIntersecting;if(vis&&!on){on=true;raf=requestAnimationFrame(draw)}else if(!vis&&on){on=false;cancelAnimationFrame(raf)}});io.observe(c);
+}
+/* god interludes: graded statue, slow camera push, sweeping light, rising gold dust, grain */
+let godStops=[];
+function godFilms(){
+  godStops.forEach(f=>f());godStops=[];
+  document.querySelectorAll('.god').forEach(sec=>{
+    const g=GODS.find(x=>x.k===sec.dataset.god),c=sec.querySelector('canvas'),x=c.getContext('2d'),img=new Image(),mob=innerWidth<761;
+    img.src=`img/g-${g.k}${mob?'-tall':''}.jpg`;let ready=false,on=false,id=0;img.onload=()=>ready=true;
+    let s0=7;const rnd=()=>(s0=s0*16807%2147483647)/2147483647;
+    const dust=Array.from({length:90},()=>({x:rnd(),y:rnd(),v:.006+rnd()*.018,r:.6+rnd()*2,w:rnd()*6,a:.25+rnd()*.6}));
+    const noise=document.createElement('canvas');noise.width=noise.height=140;{const n=noise.getContext('2d'),d=n.createImageData(140,140);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=18}n.putImageData(d,0,0)}
+    const t0=performance.now();
+    const draw=now=>{id=requestAnimationFrame(draw);const T=(now-t0)/1000;
+      const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+      x.globalCompositeOperation='source-over';x.fillStyle='#000';x.fillRect(0,0,W,H);if(!ready)return;
+      const k=(Math.sin(T/11)+1)/2,z=1.04+.1*k,cov=Math.max(W/img.width,H/img.height)*z,dw=img.width*cov,dh=img.height*cov;
+      x.drawImage(img,(W-dw)/2+Math.sin(T/13)*W*.015,(H-dh)/2+Math.cos(T/17)*H*.012,dw,dh);
+      x.globalCompositeOperation='screen';
+      const bx=((T*.06)%1.6-.3)*W,bg=x.createLinearGradient(bx-W*.22,0,bx+W*.22,H*.4);bg.addColorStop(0,'rgba(255,220,150,0)');bg.addColorStop(.5,'rgba(255,220,150,.12)');bg.addColorStop(1,'rgba(255,220,150,0)');x.fillStyle=bg;x.fillRect(0,0,W,H);
+      const lx=(mob?.5:g.lx)*W,ly=g.ly*H,gl=x.createRadialGradient(lx,ly,0,lx,ly,W*.45);gl.addColorStop(0,`rgba(255,226,170,${.16+.05*Math.sin(T*1.3)})`);gl.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gl;x.fillRect(0,0,W,H);
+      for(const p of dust){p.y-=p.v/60;if(p.y<-.02){p.y=1.02;p.x=rnd()}const px=(p.x+Math.sin(T*.6+p.w)*.012)*W,py=p.y*H;x.fillStyle=`rgba(240,205,130,${p.a*(.6+.4*Math.sin(T*2+p.w))})`;x.beginPath();x.arc(px,py,p.r*dpr,0,7);x.fill()}
+      x.globalCompositeOperation='multiply';const v=x.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.75);v.addColorStop(0,'#fff');v.addColorStop(1,'#140f08');x.fillStyle=v;x.fillRect(0,0,W,H);
+      x.globalCompositeOperation='overlay';x.save();x.translate(Math.random()*140,Math.random()*140);x.fillStyle=x.createPattern(noise,'repeat');x.fillRect(-140,-140,W+280,H+280);x.restore();x.globalCompositeOperation='source-over'};
+    const ob=new IntersectionObserver(es=>{const vis=es[0].isIntersecting;if(vis){sec.classList.add('in');if(!on){on=true;id=requestAnimationFrame(draw)}}else if(on){on=false;cancelAnimationFrame(id)}},{threshold:.25});ob.observe(sec);
+    godStops.push(()=>{ob.disconnect();cancelAnimationFrame(id)});
+  });
+}
+function render(){
+  const h=location.hash.slice(1)||'home',d=D.find(x=>x.id===h);
+  cancelAnimationFrame(raf);if(io){io.disconnect();io=null}
+  const osP=window.OS&&OS.routes[h];
+  V.innerHTML=d?page(d):osP?osP():h==='nights'?nights():h==='our-story'?story():h==='find-crave'?find():home();
+  window.scrollTo(0,0);closeM();
+  document.querySelectorAll('.menu a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
+  document.title=d?`${d.name} · The Crave Restobar`:'The Crave Restobar';
+  document.querySelectorAll('video').forEach(v=>{v.muted=true;const p=v.play();if(p)p.catch(()=>{})});
+  legendFilm();godFilms();
+  if(osP&&OS.mount[h])OS.mount[h]();
+}
+const openM=()=>{$('#menu').classList.add('open');$('#veil').classList.add('on')};
+const closeM=()=>{$('#menu').classList.remove('open');$('#veil').classList.remove('on')};
+const brand=$('#brand'),tf=$('#topfade');
+const syncBrand=()=>{const home=!(location.hash.slice(1))||location.hash==='#home';const on=!home||scrollY>innerHeight*.6;brand.classList.toggle('on',on);tf.classList.toggle('on',on)};
+addEventListener('scroll',syncBrand,{passive:true});
+brand.addEventListener('click',e=>{const home=!(location.hash.slice(1))||location.hash==='#home';if(home){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}});
+window.addEventListener('hashchange',()=>{render();syncBrand()});render();syncBrand();
+$('#burger').onclick=openM;$('#closeMenu').onclick=closeM;$('#veil').onclick=closeM;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+const intro=$('#intro');const hide=()=>intro.classList.add('gone');setTimeout(hide,2600);intro.addEventListener('click',hide);
+}
+</script>
+</body>
+</html>
