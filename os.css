@@ -130,10 +130,11 @@
 .tbl:disabled{border-color:#3a3128;color:#4d4337;cursor:not-allowed;background:repeating-linear-gradient(45deg,#0b0907 0 6px,#141009 6px 12px)}
 .tbl:disabled span{color:#4d4337}
 .tbl:focus-visible{outline:2px solid #e2c88f;outline-offset:3px}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#a99f8e;margin-top:10px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #c9a65e}
-.legend .lg-taken{border-color:#3a3128;background:#141009}.legend .lg-sel{background:#c9a65e}
-.big{font-family:Gloock,serif;font-size:clamp(40px,5vw,60px);color:#ecd39b;line-height:1}
-.bar{height:6px;background:#221d16;margin:14px 0 10px}.bar i{display:block;height:100%;background:#c9a65e}
+.tlegend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#a99f8e;margin-top:10px}
+.tlegend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #c9a65e}
+.tlegend .lg-taken{border-color:#3a3128;background:#141009}.tlegend .lg-sel{background:#c9a65e}
+.bignum{font-family:Gloock,serif;font-size:clamp(40px,5vw,60px);color:#ecd39b;line-height:1}
+.pbar{height:6px;background:#221d16;margin:14px 0 10px}.pbar i{display:block;height:100%;background:#c9a65e}
 .os h3.sub{font-family:Gloock,serif;font-weight:400;text-transform:uppercase;color:#ecd39b;font-size:24px;margin:40px 0 14px}
 .box .ticket{margin-top:0}
+.demo[hidden]{display:none}
