@@ -173,3 +173,23 @@
 .foot .pl a{color:#a99f8e;text-decoration:none}.foot .pl a:hover{color:#e2c88f}
 .cartbar{display:none}
 @media(max-width:860px){.cartbar:not([hidden]){display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:40;justify-content:space-between;align-items:center;min-height:56px;padding:0 18px;border:0;background:#c9a65e;color:#0b0a09;font:500 15px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer}}
+/* mobile polish */
+@media(max-width:640px){
+  .fgrid{grid-template-columns:1fr 1fr}
+  .fgrid a{min-height:0;padding:18px 14px}
+  .fgrid b{font-size:18px}
+  .fgrid span{font-size:12.5px;margin-top:6px}
+  .globe-sec .gcap .t{font-size:clamp(28px,9vw,44px)}
+  .globe-sec .gcap{top:84px}
+  .tbls{grid-template-columns:repeat(4,1fr);gap:8px}
+  .tbl{min-height:0}
+  .tbl b{font-size:16px}.tbl span{font-size:10px}
+  .os .head .t{font-size:clamp(34px,10vw,52px)}
+  .ticket .qr{width:130px;height:130px}
+  .ticket h4{font-size:22px}
+}
+.jump{position:sticky;top:64px;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px 0;margin:0 0 6px;background:linear-gradient(#000 80%,rgba(0,0,0,0));scrollbar-width:none}
+.jump::-webkit-scrollbar{display:none}
+.jump a,.jump button{flex:0 0 auto;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;border:1px solid #3d342a;background:#000;color:#e6dfd2;font:13px Inter,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.jump a:hover,.jump button:hover{border-color:#c9a65e;color:#ecd39b}
+.os h3.sub,.os [id^="sec-"]{scroll-margin-top:130px}

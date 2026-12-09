@@ -70,7 +70,7 @@ async function mountMenu(){
   const j=await api('menu',TBL);if(!j.ok){$('#ml').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
   $('#mt').textContent='Table '+j.table;$('#md').textContent=`${j.area} · order straight to the bar and kitchen. Pay at the end of your night.`;
   const cart={};const secs=[...new Set(j.items.map(i=>i.section))];
-  $('#ml').innerHTML=secs.map(s=>`<h3 class="sub" style="margin-top:0">${esc(s)}</h3><div class="mlist">${j.items.filter(i=>i.section===s).map(i=>`<div class="mi"><div><b>${/cocktail|mocktail|drink|beer|wine|spirit|shot/i.test(i.section)?'':i.veg?'<i class="veg" aria-label="Veg"></i>':'<i class="nveg" aria-label="Non-veg"></i>'}${esc(i.name)}</b>${i.description?`<p class="sm">${esc(i.description)}</p>`:''}</div><div class="mr"><span>${inr(i.price)}</span><div class="qty" data-id="${i.id}"><button type="button" data-d="-1" aria-label="Remove one ${esc(i.name)}">−</button><output>0</output><button type="button" data-d="1" aria-label="Add ${esc(i.name)}">+</button></div></div></div>`).join('')}</div>`).join('<div style="height:22px"></div>');
+  $('#ml').innerHTML=`<nav class="jump" aria-label="Menu sections">${secs.map((s,i)=>`<a href="javascript:void 0" data-sec="sec-${i}">${esc(s)}</a>`).join('')}</nav>`+secs.map((s,si)=>`<h3 class="sub" id="sec-${si}" style="margin-top:0">${esc(s)}</h3><div class="mlist">${j.items.filter(i=>i.section===s).map(i=>`<div class="mi"><div><b>${/cocktail|mocktail|drink|beer|wine|spirit|shot/i.test(i.section)?'':i.veg?'<i class="veg" aria-label="Veg"></i>':'<i class="nveg" aria-label="Non-veg"></i>'}${esc(i.name)}</b>${i.description?`<p class="sm">${esc(i.description)}</p>`:''}</div><div class="mr"><span>${inr(i.price)}</span><div class="qty" data-id="${i.id}"><button type="button" data-d="-1" aria-label="Remove one ${esc(i.name)}">−</button><output>0</output><button type="button" data-d="1" aria-label="Add ${esc(i.name)}">+</button></div></div></div>`).join('')}</div>`).join('<div style="height:22px"></div>');
   const draw=()=>{const lines=Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>({...j.items.find(i=>i.id===id),qty:q}));const tot=lines.reduce((a,l)=>a+l.price*l.qty,0);
     document.querySelectorAll('.qty').forEach(q=>q.querySelector('output').textContent=cart[q.dataset.id]||0);
     const cnt=lines.reduce((a,l)=>a+l.qty,0);let bar=document.querySelector('.cartbar');if(!bar){bar=document.createElement('button');bar.type='button';bar.className='cartbar';bar.onclick=()=>$('#mc')&&$('#mc').scrollIntoView({behavior:'smooth'});document.querySelector('#ml').after(bar)}bar.hidden=!cnt;bar.innerHTML=`<span>${cnt} item${cnt>1?'s':''}</span><b>View order · ${inr(tot)}</b>`;
@@ -83,7 +83,7 @@ async function mountMenu(){
   const track=id=>{const box=()=>$('#ost');let n=0;const tick=async()=>{if(!box())return;const r=await api('table_order_status',{id,t:TBL.t});if(!r.ok||!box())return;const s=r.order.status;
       box().innerHTML=`<div class="ostat s-${s}"><b>Order ${esc(id)}</b><span>${s==='new'?'Sent to the bar & kitchen':s==='preparing'?'Being prepared':s==='served'?'Served. Enjoy!':'Cancelled. Please call your server'}</span></div>`;
       if(s!=='served'&&s!=='cancelled'&&n++<120)setTimeout(tick,15000)};tick()};
-  $('#ml').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const id=b.closest('.qty').dataset.id;cart[id]=Math.max(0,Math.min(20,(cart[id]||0)+ +b.dataset.d));draw()};
+  $('#ml').onclick=e=>{const sj=e.target.closest('[data-sec]');if(sj){document.getElementById(sj.dataset.sec).scrollIntoView({behavior:'smooth'});return}const b=e.target.closest('[data-d]');if(!b)return;const id=b.closest('.qty').dataset.id;cart[id]=Math.max(0,Math.min(20,(cart[id]||0)+ +b.dataset.d));draw()};
   draw();
 }
 
@@ -108,6 +108,9 @@ function meExtras(){const j=window.CRAVE_ME;const host=$('#mev');if(!j||!host)re
    <h3 class="sub">Claimed offers</h3>${ocOpen.length?`<div class="grid3">${ocOpen.map(x=>`<div class="box">${card(x.id,x.secret,x.crave_offers.title,[L.OUT[x.crave_offers.outlet]||'',`Valid till ${fmtDate(x.valid_until)}`])}</div>`).join('')}</div>`:'<p class="sm">No open offers. <a href="#offers" style="color:#e2c88f">See partner offers</a></p>'}
    <h3 class="sub">Your details</h3><form class="box" id="pf" novalidate style="max-width:560px"><label class="lbl" for="pfe" style="margin-top:0">Email for tickets</label><input id="pfe" type="email" maxlength="120" value="${esc(c.email||'')}" placeholder="you@example.com"><label class="optin"><input type="checkbox" id="pfw" ${c.wa_optin?'checked':''}> Crave Club updates and offers on WhatsApp</label><p class="err" id="pfx"></p><button class="btn-o">Save</button></form>`;
   host.appendChild(extra);
+  const subs=[...host.querySelectorAll('h3.sub')];subs.forEach((h,i)=>h.id='sec-me-'+i);
+  const jb=document.createElement('nav');jb.className='jump';jb.setAttribute('aria-label','My Crave sections');jb.innerHTML=subs.map((h,i)=>`<button type="button" data-j="sec-me-${i}">${esc(h.textContent.charAt(0)+h.textContent.slice(1).toLowerCase())}</button>`).join('');
+  host.prepend(jb);jb.onclick=e=>{const b=e.target.closest('[data-j]');if(b)document.getElementById(b.dataset.j).scrollIntoView({behavior:'smooth'})};
   $('#pf').onsubmit=async e=>{e.preventDefault();const r=await api('profile',{email:$('#pfe').value.trim(),wa_optin:$('#pfw').checked});const x=$('#pfx');x.style.color=r.ok?'#9fd8b5':'';x.textContent=r.ok?'Saved':r.error};
 }
 
@@ -117,7 +120,7 @@ let LP=null;const landPts=()=>{if(LP)return LP;LP=[];for(let i=0;i+6<=LAND.lengt
 async function globe(){const cv=document.getElementById('gcv');if(!cv)return;const sec=cv.closest('section');
   const ctx=cv.getContext('2d');let W,H,R,cx,cy,dpr;const pts=landPts();
   const stars=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random()*1.2+.2,Math.random()*6.28]);
-  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);R=Math.min(W*.34,H*.3);cx=W/2;cy=H*.53};size();addEventListener('resize',size);
+  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);R=W<640?Math.min(W*.4,H*.26):Math.min(W*.34,H*.3);cx=W/2;cy=W<640?H*.47:H*.53};size();addEventListener('resize',size);
   const VZ=[17.72,83.3];let rot=-83.3*Math.PI/180-0.35;const tilt=0.3;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let ev=[];api('events').then(j=>{if(j.ok){ev=j.events.slice(0,6);const l=document.getElementById('gev');if(l)l.innerHTML=ev.map(e=>`<a href="#passes" class="gcard"><span>${fmtDate(e.event_date)}</span><b>${esc(e.title)}</b><i>${e.price?inr(e.price):'Free entry'}</i></a>`).join('')}});
@@ -133,13 +136,13 @@ async function globe(){const cv=document.getElementById('gcv');if(!cv)return;con
     const [vx,vy,vz]=proj(VZ[0],VZ[1]);
     if(vz>0){for(let k=0;k<3;k++){const p=((t*.6+k/3)%1);ctx.strokeStyle=`rgba(236,211,155,${(1-p)*.9})`;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(vx,vy,4+p*28,0,7);ctx.stroke()}
       ctx.fillStyle='#ecd39b';ctx.beginPath();ctx.arc(vx,vy,4,0,7);ctx.fill();
-      ctx.strokeStyle='rgba(236,211,155,.7)';ctx.beginPath();ctx.moveTo(vx,vy);ctx.lineTo(vx+46,vy-46);ctx.lineTo(vx+120,vy-46);ctx.stroke();
-      ctx.font='500 12px Inter,sans-serif';ctx.fillStyle='#ecd39b';ctx.fillText('THE CRAVE · VIZAG',vx+50,vy-52)}
-    if(ev.length){const n=ev.length;ctx.font='13px Inter,sans-serif';
-      for(let i=0;i<n;i++){const a=t*.18+i*6.283/n,ox=Math.cos(a)*R*1.32,oy=Math.sin(a)*R*.36,front=Math.sin(a)>0;const x=cx+ox,y=cy+oy+R*.08;
+      const fl=vx+170>W?-1:1;ctx.strokeStyle='rgba(236,211,155,.7)';ctx.beginPath();ctx.moveTo(vx,vy);ctx.lineTo(vx+46*fl,vy-46);ctx.lineTo(vx+120*fl,vy-46);ctx.stroke();
+      ctx.font='500 12px Inter,sans-serif';ctx.fillStyle='#ecd39b';ctx.textAlign=fl>0?'left':'right';ctx.fillText('THE CRAVE · VIZAG',vx+50*fl,vy-52);ctx.textAlign='left'}
+    if(ev.length){const n=ev.length;ctx.font=(W<640?'11px':'13px')+' Inter,sans-serif';
+      const OX=Math.min(R*1.32,W/2-14);for(let i=0;i<n;i++){const a=t*.18+i*6.283/n,ox=Math.cos(a)*OX,oy=Math.sin(a)*R*.36,front=Math.sin(a)>0;const x=cx+ox,y=cy+oy+R*.08;
         ctx.globalAlpha=front?1:.35;ctx.fillStyle='#c9a65e';ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
-        const label=ev[i].title.length>26?ev[i].title.slice(0,25)+'…':ev[i].title;ctx.fillStyle='#f1ebe0';ctx.fillText(label,x+8,y+4);ctx.globalAlpha=1}
-      ctx.strokeStyle='rgba(201,166,94,.18)';ctx.beginPath();ctx.ellipse(cx,cy+R*.08,R*1.32,R*.36,0,0,7);ctx.stroke()}
+        const mx=W<640?16:26;const label=ev[i].title.length>mx?ev[i].title.slice(0,mx-1)+'…':ev[i].title;ctx.fillStyle='#f1ebe0';const tw=ctx.measureText(label).width;const lx=x+8+tw>W-8?x-8-tw:x+8;ctx.fillText(label,lx,y+4);ctx.globalAlpha=1}
+      ctx.strokeStyle='rgba(201,166,94,.18)';ctx.beginPath();ctx.ellipse(cx,cy+R*.08,OX,R*.36,0,0,7);ctx.stroke()}
     raf=requestAnimationFrame(frame)};
   raf=requestAnimationFrame(frame);
 }
