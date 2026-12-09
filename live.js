@@ -76,7 +76,10 @@ function mountBook(){showMode();
   const st={date:today(),slot:'9 PM',table:null,tables:[]};const d=$('#bkd');d.min=today();d.value=st.date;
   if(SES&&SES.name)$('#bkn').value=SES.name;
   try{const p=JSON.parse(sessionStorage.getItem('crave-book')||'null');if(p){Object.assign(st,p);d.value=st.date;$('#bkg').value=p.guests||4;sessionStorage.removeItem('crave-book')}}catch(e){}
-  cfg().then(c=>{$('#bks').innerHTML=(c.slots||['7 PM','8 PM','9 PM','10 PM','11 PM']).map(s=>`<button type="button" class="chip" data-s="${s}" aria-pressed="${s===st.slot}">${s}</button>`).join('')});
+  const slotStart=(d,s)=>{const [y,m,dd]=d.split('-').map(Number);const [h,ap]=s.split(' ');let hr=+h%12+(ap==='PM'?12:0);const t=new Date(y,m-1,dd,hr);if(ap==='AM')t.setDate(t.getDate()+1);return t};
+  const drawSlots=()=>cfg().then(c=>{const list=c.slots||['7 PM','8 PM','9 PM','10 PM','11 PM'];const past=s=>slotStart(st.date,s)<new Date();if(past(st.slot)){const nx=list.find(x=>!past(x));if(nx)st.slot=nx}
+    $('#bks').innerHTML=list.map(s=>`<button type="button" class="chip" data-s="${s}" aria-pressed="${s===st.slot}" ${past(s)?'disabled':''}>${s}</button>`).join('')});
+  drawSlots();
   const sum=()=>{const t=st.tables.find(x=>x.no===st.table);$('#bksum').innerHTML=`<div><span>Date</span><b>${fmtDate(st.date)}</b></div><div><span>Time</span><b>${st.slot}</b></div><div><span>Guests</span><b>${$('#bkg').value}</b></div>`+(t?`<div><span>Table</span><b>${t.no} · ${esc(t.area)}</b></div><div><span>Seats</span><b>${t.seats}</b></div><div><span>Minimum spend</span><b>${t.min_spend?inr(t.min_spend)+' (redeemable)':'None'}</b></div>`:'')};
   const load=async()=>{$('#bkf').innerHTML='<p class="sm">Loading the floor…</p>';const j=await api('tables',{date:st.date,slot:st.slot});
     if(!j.ok){$('#bkf').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
@@ -85,7 +88,7 @@ function mountBook(){showMode();
     $('#bkf').innerHTML=`<div class="stage">DJ · Dance floor</div>`+areas.map(a=>`<div class="zone"><p>${esc(a)}</p><div class="tbls">${j.tables.filter(t=>t.area===a).map(t=>`<button type="button" class="tbl s${Math.min(t.seats,10)}" data-t="${t.no}" ${t.taken?'disabled':''} aria-pressed="${t.no===st.table}" aria-label="Table ${t.no}, ${t.seats} seats${t.taken?', booked':''}"><b>${t.no}</b><span>${t.seats} seats</span></button>`).join('')}</div></div>`).join('')+`<div class="stage bar">Bar</div>`;
     sum()};
   load();
-  d.onchange=()=>{st.date=d.value||today();load()};
+  d.onchange=()=>{st.date=d.value||today();drawSlots().then(load)};
   $('#bkg').oninput=sum;
   $('#bk').onclick=e=>{const s=e.target.closest('[data-s]'),t=e.target.closest('[data-t]');
     if(s){st.slot=s.dataset.s;document.querySelectorAll('#bks .chip').forEach(c=>c.setAttribute('aria-pressed',c===s));load()}
@@ -99,7 +102,7 @@ function mountBook(){showMode();
     if(!SES){try{sessionStorage.setItem('crave-book',JSON.stringify({date:st.date,slot:st.slot,table:st.table,guests}))}catch(x){};need('#book');return}
     const b=$('#bkb');b.disabled=true;b.textContent='Booking…';
     const j=await api('book',{date:st.date,slot:st.slot,guests,table_no:st.table,name,email:$('#bke2').value.trim()});b.disabled=false;b.textContent='Confirm booking';
-    if(!j.ok){e.textContent=j.error;if(j.error&&/Please log in/.test(j.error))need('#book');else load();return}
+    if(!j.ok){e.textContent=/Could not book/.test(j.error||'')?'That time has passed or the table just went. Pick another time or table.':j.error;if(j.error&&/Please log in/.test(j.error))need('#book');else load();return}
     $('#bkr').innerHTML=`<h3>You're booked</h3><p class="sm">Hi ${esc(name)}, welcome to Crave. Table <b style="color:#ecd39b">${esc(j.order.table_no)}</b> is yours.</p>${ticket(j.order,`${fmtDate(j.order.event_date)} · ${j.order.slot} · ${guests} guests`)}<p class="sm" style="margin-top:12px;color:#cfe8d9">${waNote(j.whatsapp)}</p><a class="btn-o" href="#me" style="margin-top:12px">See it in My Crave</a>`;
     load();$('#bkr').scrollIntoView({behavior:'smooth',block:'start'})};
 }
