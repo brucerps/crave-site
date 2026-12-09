@@ -116,14 +116,14 @@ let LP=null;const landPts=()=>{if(LP)return LP;LP=[];for(let i=0;i+6<=LAND.lengt
 async function globe(){const cv=document.getElementById('gcv');if(!cv)return;const sec=cv.closest('section');
   const ctx=cv.getContext('2d');let W,H,R,cx,cy,dpr;const pts=landPts();
   const stars=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random()*1.2+.2,Math.random()*6.28]);
-  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);R=Math.min(W*.36,H*.34);cx=W/2;cy=H*.44};size();addEventListener('resize',size);
-  const VZ=[17.72,83.3];let rot=-83.3*Math.PI/180-0.9;const tilt=-0.32;
+  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);R=Math.min(W*.34,H*.3);cx=W/2;cy=H*.53};size();addEventListener('resize',size);
+  const VZ=[17.72,83.3];let rot=-83.3*Math.PI/180-0.35;const tilt=0.3;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let ev=[];api('events').then(j=>{if(j.ok){ev=j.events.slice(0,6);const l=document.getElementById('gev');if(l)l.innerHTML=ev.map(e=>`<a href="#passes" class="gcard"><span>${fmtDate(e.event_date)}</span><b>${esc(e.title)}</b><i>${e.price?inr(e.price):'Free entry'}</i></a>`).join('')}});
   const proj=(lat,lon)=>{const a=lat*Math.PI/180,b=lon*Math.PI/180+rot;let x=Math.cos(a)*Math.sin(b),y=Math.sin(a),z=Math.cos(a)*Math.cos(b);const y2=y*Math.cos(tilt)-z*Math.sin(tilt),z2=y*Math.sin(tilt)+z*Math.cos(tilt);return [cx+x*R,cy-y2*R,z2]};
   let t0=performance.now(),raf;
   const frame=now=>{if(!document.body.contains(cv)){cancelAnimationFrame(raf);return}
-    const t=(now-t0)/1000;if(!reduce)rot+=.0016;
+    const t=(now-t0)/1000;if(!reduce)rot+=.0011;
     ctx.clearRect(0,0,W,H);
     for(const s of stars){const tw=.5+.5*Math.sin(t*1.3+s[3]);ctx.fillStyle=`rgba(236,211,155,${.15+.45*tw*s[2]/1.4})`;ctx.fillRect(s[0]*W,s[1]*H,s[2],s[2])}
     const g=ctx.createRadialGradient(cx,cy,R*.6,cx,cy,R*1.45);g.addColorStop(0,'rgba(201,166,94,.10)');g.addColorStop(1,'rgba(201,166,94,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*1.45,0,7);ctx.fill();
