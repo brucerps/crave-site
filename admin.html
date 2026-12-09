@@ -61,6 +61,12 @@ td.r,th.r{text-align:right}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:44px;padding:0 14px;border:1px solid #3d342a;background:none;color:var(--ink);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--gold);color:#0b0a09;border-color:var(--gold)}
+.ord{border:1px solid var(--line);padding:14px;margin-bottom:12px}.ord.s-new{border-color:var(--gold);background:#130f08}.ord.s-served,.ord.s-cancelled{opacity:.55}
+.ord .oh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ord .oh b{font-family:Gloock,serif;font-weight:400;font-size:22px;color:#ecd39b}.ord .oh span{color:var(--mute);font-size:13px}.ord .oh .pill{margin-left:auto}
+.ord ul{margin:10px 0;padding-left:18px;font-size:16px;line-height:1.6}.ord .oa{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ord .oa b{margin-right:auto;font-size:18px}.ord .oa .btn{width:auto;margin:0;min-height:46px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:14px}
+.qcard{background:#fff;color:#111;padding:14px;text-align:center;display:grid;gap:4px}.qcard img{width:100%;aspect-ratio:1}.qcard b{font-family:Gloock,serif;font-weight:400;font-size:22px;text-transform:uppercase}.qcard span{font-size:12px}
+@media print{.top,nav.tabs,.test,.card>div>.btn,.card>.sm,.card h2{display:none!important}body,main,.card{background:#fff!important;border:0!important;padding:0!important}.qgrid{grid-template-columns:repeat(3,1fr)}.qcard{break-inside:avoid;border:1px solid #ccc}}
 .test{display:none;background:#2a2012;color:var(--gold-l);font-size:12px;padding:6px max(4vw,14px);border-bottom:1px solid #4a3c22}
 </style>
 </head>
@@ -117,11 +123,14 @@ function loginView(){return `<div class="login"><img src="img/logo.webp" alt="Th
 <p class="sm" style="margin-top:28px"><a href="./" style="color:var(--gold-l)">Back to the Crave website</a></p></div>`}
 
 const TABS=s=>{const t=[];const crave=s.outlet==='crave',boss=['owner','finance'].includes(s.role);
-  if(crave)t.push(['door','Door check-in']);
+  t.push(['door',crave?'Scan QR':'Scan offer']);
+  if(crave)t.push(['orders','Table orders']);
   t.push(['bill','Billing & points']);
   if(crave)t.push(['wallet','Wallet']);
   if(crave)t.push(['tonight','Bookings']);
   if(boss)t.push(['report','Finance']);
+  if(['owner','manager'].includes(s.role))t.push(['qrs','Table QR codes']);
+  if(['owner','manager'].includes(s.role))t.push(['broadcast','WhatsApp broadcast']);
   return t};
 let tab=null;
 function shell(){const t=TABS(S);if(!tab||!t.find(x=>x[0]===tab))tab=t[0][0];
@@ -130,9 +139,9 @@ function shell(){const t=TABS(S);if(!tab||!t.find(x=>x[0]===tab))tab=t[0][0];
   <nav class="tabs" role="tablist">${t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</nav><main id="pane"></main>`}
 
 const V={
-door:()=>`<div class="card"><h2>Door check-in</h2><p class="sm">Scan the guest's QR from WhatsApp or My Crave. The code must match the booking, and each QR works once.</p>
+door:()=>`<div class="card"><h2>${S.outlet==='crave'?'Scan QR':'Scan offer'}</h2><p class="sm">${S.outlet==='crave'?'Table bookings, event tickets, cover charges, vouchers, gift cards, member cards and partner offers. Each QR works once and must match its code.':'Scan the guest’s partner-offer QR from My Crave. Each offer works once.'}</p>
   <div class="cam" id="cam"><div class="msg"><button class="btn" id="scan" style="width:auto">Start scanning</button></div></div>
-  <form id="mf" novalidate><label for="mc">Or type the booking / ticket code</label><input id="mc" autocapitalize="characters" placeholder="TB-8K2Q4M or PS-…" maxlength="60"><button class="btn o">Check in</button></form>
+  <form id="mf" novalidate><label for="mc">Or type the booking / ticket code</label><input id="mc" autocapitalize="characters" placeholder="TB-, PS-, CV-, OF- or CM- code" maxlength="60"><button class="btn o">Check in</button></form>
   <div id="dr"></div></div>`,
 bill:()=>`<div class="card"><h2>Add points for a bill</h2><p class="sm">${esc(OUT[S.outlet])}: 5 points for every ₹100. Points work across Crave, Restaurant A and Restaurant B.</p>
   <form id="bf" novalidate><div class="row"><div><label for="bp">Customer mobile</label><input id="bp" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ba">Bill amount (₹)</label><input id="ba" inputmode="numeric" placeholder="e.g. 2450"></div></div>
@@ -147,23 +156,34 @@ wallet:()=>`<div class="card"><h2>Charge a wallet</h2><p class="sm">Ask the gues
   <form id="tf" novalidate><div class="row"><div><label for="tp">Customer mobile</label><input id="tp" inputmode="numeric" maxlength="10"></div><div><label for="ta">Amount (₹)</label><input id="ta" inputmode="numeric"></div></div>
   <label>Received by</label><div class="chips" id="tm">${['cash','upi','card'].map((m,i)=>`<button type="button" class="chip" data-m="${m}" aria-pressed="${i===0}">${m.toUpperCase()}</button>`).join('')}</div>
   <p class="err" id="te"></p><button class="btn">Add to wallet</button></form><div id="tres"></div></div>`,
+orders:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Table orders</h2><div class="chips" id="ofil"><button class="chip" data-f="open" aria-pressed="true">Open</button><button class="chip" data-f="all" aria-pressed="false">Tonight</button></div></div><p class="sm">Orders from the table QR menu. Refreshes every 10 seconds and beeps for new ones.</p><div id="ol" style="margin-top:12px"></div></div>`,
+qrs:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Table QR codes</h2><button class="btn o" style="width:auto;margin:0" onclick="window.print()">Print</button></div><p class="sm">Print and put one on each table. Guests scan it to open the menu and order for that table.</p><div id="ql" class="qgrid"></div></div>`,
+broadcast:()=>`<div class="card"><h2>WhatsApp broadcast</h2><p class="sm">Sends an approved WhatsApp template to guests who opted in to Crave Club updates. Meta must approve the template first (Marketing category). The template should start with “Hi {{1}}” (filled with the guest’s name); {{2}} is your message below.</p>
+  <form id="bcf" novalidate><label for="bca">Who gets it</label><select id="bca"><option value="all">Everyone opted in</option><option value="members">Members only</option><option value="visited30">Visited in the last 30 days</option></select><p class="sm" id="bcc" style="margin-top:8px"></p>
+  <div class="row"><div><label for="bct">Template name</label><input id="bct" placeholder="crave_weekly_update"></div><div><label for="bcv">Message ({{2}})</label><input id="bcv" maxlength="200" placeholder="Techno Friday this week, ladies free till 10"></div></div><p class="err" id="bce"></p><button class="btn">Send broadcast</button></form><div id="bcr"></div></div>`,
 tonight:()=>`<div class="card"><h2>Bookings & tickets</h2><div class="row"><div><label for="td">Date</label><input type="date" id="td" value="${today()}"></div><div style="display:flex;align-items:flex-end"><button class="btn o" id="tr">Refresh</button></div></div><div id="tl" style="margin-top:14px"></div></div>`,
 report:()=>`<div class="card"><h2>Finance</h2><div class="row"><div><label for="rf1">From</label><input type="date" id="rf1" value="${today().slice(0,8)}01"></div><div><label for="rf2">To</label><input type="date" id="rf2" value="${today()}"></div></div><button class="btn o" id="rgo">Show</button></div><div id="rout"></div>`
 };
 
 function card(ok,title,rows,warn){return `<div class="res ${ok?'ok':'bad'}" role="status"><div class="big">${esc(title)}</div>${rows?`<div class="kv">${rows.map(([k,v])=>`<span>${esc(k)}</span><b>${esc(v)}</b>`).join('')}</div>`:''}${warn?`<div class="warn">${esc(warn)}</div>`:''}</div>`}
 const M={
-door(){const go=async p=>{$('#dr').innerHTML='<p class="sm">Checking…</p>';const j=await api('scan',{payload:p});const o=j.order;
-    const rows=o?[['Guest',o.name],[o.kind==='booking'?'Table':'Event',o.kind==='booking'?o.table_no+' · '+o.slot:o.event],[o.kind==='booking'?'Guests':'Entries',String(o.qty)],['Date',fmtDate(o.event_date)],['Code',o.id]]:null;
-    $('#dr').innerHTML=j.ok?card(true,'✓ Welcome in',rows,j.warn):card(false,'✕ '+(j.error||'Not valid'),rows);
-    $('#cam').innerHTML='<div class="msg"><button class="btn" id="scan" style="width:auto">Scan next guest</button></div>'};
+door(){const go=async p=>{$('#dr').innerHTML='<p class="sm">Checking…</p>';const j=await api('scan',{payload:p});const o=j.order;let html;
+    if(j.ok&&j.type==='voucher')html=card(true,'✓ '+j.title,[['Take off the bill',inr(j.value)],['Guest',j.name||'—']],j.kind==='cover'?'Cover charge paid. Full amount redeemable on food & drinks tonight.':null);
+    else if(j.ok&&j.type==='offer')html=card(true,'✓ '+j.title,[['Offer',j.detail],['Terms',j.terms||'—']]);
+    else if(j.ok&&j.type==='member')html=card(true,'✓ '+j.title,[['Guest',j.name||'—'],['Valid till',fmtDate(j.until)],['Cover charge',j.cover_free?'Waived':'Applies']]);
+    else{const rows=o?[['Guest',o.name],[o.kind==='booking'?'Table':'Event',o.kind==='booking'?o.table_no+' · '+o.slot:o.event],[o.kind==='booking'?'Guests':'Entries',String(o.qty)],['Date',fmtDate(o.event_date)],['Code',o.id]]:null;
+      if(rows&&j.member)rows.push(['Member',j.member.tier+(j.member.cover_free?' · no cover':'')]);
+      html=j.ok?card(true,'✓ Welcome in',rows,j.warn):card(false,'✕ '+(j.error||'Not valid'),rows)}
+    if(!j.ok&&j.type!=='entry'&&!o)html=card(false,'✕ '+(j.error||'Not valid'));
+    $('#dr').innerHTML=html;
+    $('#cam').innerHTML='<div class="msg"><button class="btn" id="scan" style="width:auto">Scan next</button></div>'};
   $('#cam').onclick=e=>{if(e.target.id==='scan'){$('#dr').innerHTML='';startCam($('#cam'),go)}};
   $('#mf').onsubmit=e=>{e.preventDefault();const v=$('#mc').value.trim().toUpperCase();if(v){stopCam();go(v);$('#mc').value=''}}},
-bill(){const prev=()=>{const a=+$('#ba').value||0;$('#bprev').textContent=a?`Earns ${Math.floor(a/100)*5} points`:''};$('#ba').oninput=prev;
+bill(){const prev=()=>{const a=+$('#ba').value||0;$('#bprev').textContent=a?`Earns ${Math.floor(a/100)*5} points (more for members)`:''};$('#ba').oninput=prev;
   $('#bf').onsubmit=async e=>{e.preventDefault();$('#be').textContent='';const b=e.target.querySelector('.btn');b.disabled=true;
     const j=await api('bill',{phone:$('#bp').value,amount:+$('#ba').value,name:$('#bn').value,bill_ref:$('#br').value});b.disabled=false;
     if(!j.ok){$('#be').textContent=j.error;return}
-    $('#bres').innerHTML=card(true,`+${j.earned} points`,[['Mobile',$('#bp').value],['Points balance',String(j.points)],['Wallet',inr(j.wallet)]],j.points>=250?'Can redeem at Crave now.':`${250-j.points} more points until they can redeem.`);
+    $('#bres').innerHTML=card(true,`+${j.earned} points`,[['Mobile',$('#bp').value],['Rate',`${j.rate} per ₹100${j.tier?' ('+j.tier+' member)':''}`],['Points balance',String(j.points)],['Wallet',inr(j.wallet)]],j.points>=250?'Can redeem at Crave now.':`${250-j.points} more points until they can redeem.`);
     e.target.reset();prev()};
   if($('#rf')){const look=async()=>{const p=$('#rp').value.replace(/\D/g,'');if(p.length!==10){$('#rbal').textContent='';return}const j=await api('lookup',{phone:p});
       $('#rbal').innerHTML=j.ok?(j.found?`${esc(j.customer.name||'Guest')}: <b style="color:#ecd39b">${j.points} points</b> ${j.points>=250?'· can redeem':'· needs 250 to redeem'}`:'No Crave account for this number yet.'):esc(j.error)};
@@ -188,6 +208,21 @@ wallet(){let payload=null;
     const j=await api('wallet_topup',{phone:$('#tp').value,amount:+$('#ta').value,method});b.disabled=false;
     if(!j.ok){$('#te').textContent=j.error;return}
     $('#tres').innerHTML=card(true,`✓ ${inr(+$('#ta').value)} added`,[['Wallet now',inr(j.wallet)]]);e.target.reset()}},
+orders(){let f='open',seen=null,timer=null;const beep=()=>{try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);o.start();o.stop(a.currentTime+.25)}catch(e){}};
+  const load=async()=>{if(!$('#ol')){clearInterval(timer);return}const j=await api('orders',{open:f==='open'});if(!$('#ol'))return;if(!j.ok){$('#ol').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
+    const ids=new Set(j.orders.filter(o=>o.status==='new').map(o=>o.id));if(seen&&[...ids].some(i=>!seen.has(i))){beep();if(navigator.vibrate)navigator.vibrate([80,60,80])}seen=ids;
+    $('#ol').innerHTML=j.orders.length?j.orders.map(o=>`<div class="ord s-${o.status}"><div class="oh"><b>Table ${esc(o.table_no)}</b><span>${esc(o.id)} · ${new Date(o.created_at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})} · ${esc(o.name||'')}${o.phone?' · '+esc(o.phone):''}</span><span class="pill ${o.status==='served'?'in':''}">${o.status}</span></div>
+      <ul>${o.items.map(i=>`<li>${i.qty} × ${esc(i.name)}</li>`).join('')}</ul>${o.note?`<p class="warn">Note: ${esc(o.note)}</p>`:''}<div class="oa"><b>${inr(o.total)}</b>${o.status==='new'?`<button class="btn" data-os="preparing" data-id="${o.id}">Start preparing</button>`:''}${['new','preparing'].includes(o.status)?`<button class="btn" data-os="served" data-id="${o.id}">Served</button><button class="btn o" data-os="cancelled" data-id="${o.id}">Cancel</button>`:''}</div></div>`).join(''):'<p class="sm">No orders right now.</p>'};
+  $('#ofil').onclick=e=>{const c=e.target.closest('[data-f]');if(!c)return;f=c.dataset.f;document.querySelectorAll('#ofil .chip').forEach(x=>x.setAttribute('aria-pressed',x===c));load()};
+  $('#ol').onclick=async e=>{const b=e.target.closest('[data-os]');if(!b)return;if(b.dataset.os==='cancelled'&&!confirm('Cancel this order?'))return;b.disabled=true;await api('order_status',{id:b.dataset.id,status:b.dataset.os});load()};
+  load();timer=setInterval(load,10000)},
+qrs(){(async()=>{const j=await api('table_qrs');if(!j.ok){$('#ql').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
+  $('#ql').innerHTML=j.tables.map(t=>`<div class="qcard"><img src="${API.replace('crave-api','crave-qr')}?table=${encodeURIComponent(t.no)}&k=${encodeURIComponent(t.qr_secret)}" alt="QR for table ${esc(t.no)}" loading="lazy"><b>Table ${esc(t.no)}</b><span>Scan to see the menu & order</span></div>`).join('')})()},
+broadcast(){const count=async()=>{const j=await api('broadcast',{audience:$('#bca').value,dry_run:true});$('#bcc').textContent=j.ok?`${j.count} ${j.count===1?'person':'people'} opted in for this audience.${j.whatsapp?'':' WhatsApp is not connected yet.'}`:j.error};
+  $('#bca').onchange=count;count();
+  $('#bcf').onsubmit=async e=>{e.preventDefault();$('#bce').textContent='';if(!confirm('Send this WhatsApp broadcast now?'))return;const b=e.target.querySelector('.btn');b.disabled=true;b.textContent='Sending…';
+    const j=await api('broadcast',{audience:$('#bca').value,template:$('#bct').value.trim(),var1:$('#bcv').value.trim()});b.disabled=false;b.textContent='Send broadcast';
+    if(!j.ok){$('#bce').textContent=j.error;return}$('#bcr').innerHTML=card(true,`✓ Sent to ${j.sent}`,[['Failed',String(j.failed)]])}},
 tonight(){const load=async()=>{$('#tl').innerHTML='<p class="sm">Loading…</p>';const j=await api('today',{date:$('#td').value});
     if(!j.ok){$('#tl').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
     const o=j.orders,inn=o.filter(x=>x.checked_in_at).length;
@@ -204,6 +239,8 @@ report(){const load=async()=>{$('#rout').innerHTML='<p class="sm">Loading…</p>
       <div class="card"><p class="sm">Wallet in / spent</p><div class="num">${inr(t.win)} / ${inr(t.wout)}</div></div>
       <div class="card"><p class="sm">Wallet money held</p><div class="num">${inr(j.wallet_outstanding)}</div><p class="sm">All time</p></div>
       <div class="card"><p class="sm">Tickets sold</p><div class="num">${j.tickets.sold}</div><p class="sm">${inr(j.tickets.revenue)} · ${j.tickets.orders} orders</p></div>
+      <div class="card"><p class="sm">Cover & vouchers sold</p><div class="num">${inr(j.vouchers.revenue)}</div><p class="sm">${j.vouchers.sold} sold · ${inr(j.vouchers.outstanding)} unredeemed</p></div>
+      <div class="card"><p class="sm">Memberships</p><div class="num">${inr(j.memberships.revenue)}</div><p class="sm">${j.memberships.sold} paid</p></div>
       <div class="card"><p class="sm">Table bookings</p><div class="num">${j.bookings.made}</div><p class="sm">${j.bookings.arrived} arrived</p></div></div>
      <div class="card" style="margin-top:16px"><h2>By outlet</h2><div class="scroll"><table><thead><tr><th>Outlet</th><th class="r">Bills</th><th class="r">Billed</th><th class="r">Pts given</th><th class="r">Pts redeemed</th><th class="r">Wallet in</th><th class="r">Wallet spent</th></tr></thead><tbody>${j.by_outlet.map(o=>`<tr><td>${esc(o.name)}</td><td class="r">${o.bills}</td><td class="r">${inr(o.billed)}</td><td class="r">${o.points_given}</td><td class="r">${o.points_redeemed}</td><td class="r">${inr(o.wallet_in)}</td><td class="r">${inr(o.wallet_out)}</td></tr>`).join('')}</tbody></table></div></div>
      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Ledger</h2><a class="btn o" style="width:auto;margin:0" download="crave-ledger-${j.from}-to-${j.to}.csv" href="${csv}">Download CSV</a></div>

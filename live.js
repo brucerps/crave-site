@@ -35,7 +35,7 @@ const ticket=(o,line)=>`<div class="ticket"><div class="qr">${qr('CRAVE|'+o.id+'
 /* ---------- login ---------- */
 const login=()=>`<section class="os"><div class="wrap" style="max-width:560px">${head('Welcome to Crave','Log in','Your phone number is your Crave account. Points from Crave and our partner restaurants, your wallet and every booking live here.')}
 <div class="box"><form id="lg" novalidate><label class="lbl" for="lgp">Mobile number</label><div style="display:flex;gap:8px"><span style="display:flex;align-items:center;padding:0 12px;border:1px solid #3d342a;color:#a99f8e">+91</span><input id="lgp" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98765 43210"></div>
-<div id="lgo" hidden><label class="lbl" for="lgc">OTP sent on WhatsApp</label><input id="lgc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><label class="lbl" for="lgn">Your name</label><input id="lgn" autocomplete="name" maxlength="40" placeholder="So we can greet you at the door"></div>
+<div id="lgo" hidden><label class="lbl" for="lgc">OTP sent on WhatsApp</label><input id="lgc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><label class="lbl" for="lgn">Your name</label><input id="lgn" autocomplete="name" maxlength="40" placeholder="So we can greet you at the door"><label class="optin"><input type="checkbox" id="lgw" checked> Send me Crave Club updates and event offers on WhatsApp</label></div>
 <p class="err" id="lge" role="alert"></p><button class="btn-g" id="lgb" style="width:100%">Send OTP</button></form></div></div></section>${foot()}`;
 function mountLogin(){showMode();if(SES){location.hash='#me';return}
   let step=1;const f=$('#lg'),e=$('#lge'),b=$('#lgb');
@@ -46,7 +46,7 @@ function mountLogin(){showMode();if(SES){location.hash='#me';return}
       if(!j.ok){b.textContent='Send OTP';e.textContent=j.error;return}
       step=2;$('#lgo').hidden=false;$('#lgp').readOnly=true;b.textContent='Log in';$('#lgc').focus();
       if(j.test_otp){e.style.color='#c9a65e';e.textContent='Test mode: your OTP is '+j.test_otp}}
-    else{b.textContent='Checking…';const j=await api('otp_verify',{phone,code:$('#lgc').value.trim(),name:$('#lgn').value.trim()});b.disabled=false;b.textContent='Log in';
+    else{b.textContent='Checking…';const j=await api('otp_verify',{phone,code:$('#lgc').value.trim(),name:$('#lgn').value.trim(),wa_optin:$('#lgw').checked});b.disabled=false;b.textContent='Log in';
       e.style.color='';if(!j.ok){e.textContent=j.error;return}
       SES={token:j.token,phone:j.phone,name:j.name};store.set('crave-session',SES);
       let n='#me';try{n=sessionStorage.getItem('crave-next')||'#me';sessionStorage.removeItem('crave-next')}catch(x){}
@@ -60,7 +60,7 @@ const book=()=>`<section class="os"><div class="wrap">${head('Save your spot','B
 <label class="lbl">Time</label><div class="chips" id="bks"></div>
 <label class="lbl">Choose your table</label><div class="floor" id="bkf"><p class="sm">Loading the floor…</p></div>
 <div class="tlegend"><span><i class="lg-free"></i>Available</span><span><i class="lg-taken"></i>Booked</span><span><i class="lg-sel"></i>Your pick</span></div>
-<label class="lbl" for="bkn">Name on the booking</label><input id="bkn" autocomplete="name" maxlength="40">
+<div class="row2"><div><label class="lbl" for="bkn">Name on the booking</label><input id="bkn" autocomplete="name" maxlength="40"></div><div><label class="lbl" for="bke2">Email (optional)</label><input id="bke2" type="email" autocomplete="email" maxlength="120" placeholder="Get the ticket by email too"></div></div>
 <p class="err" id="bke" role="alert"></p><button class="btn-g" id="bkb" style="width:100%">Confirm booking</button></form>
 <div class="box" id="bkr"><h3>Your table</h3><p class="sm">Pick a table on the floor map. Minimum spend applies on dance-floor and VIP tables and is fully redeemable on food and drinks.</p><div class="sum" id="bksum"></div></div></div></div></section>${foot()}`;
 function mountBook(){showMode();
@@ -89,7 +89,7 @@ function mountBook(){showMode();
     if(!name){e.textContent='Enter a name for the booking';return}
     if(!SES){try{sessionStorage.setItem('crave-book',JSON.stringify({date:st.date,slot:st.slot,table:st.table,guests}))}catch(x){};need('#book');return}
     const b=$('#bkb');b.disabled=true;b.textContent='Booking…';
-    const j=await api('book',{date:st.date,slot:st.slot,guests,table_no:st.table,name});b.disabled=false;b.textContent='Confirm booking';
+    const j=await api('book',{date:st.date,slot:st.slot,guests,table_no:st.table,name,email:$('#bke2').value.trim()});b.disabled=false;b.textContent='Confirm booking';
     if(!j.ok){e.textContent=j.error;if(j.error&&/Please log in/.test(j.error))need('#book');else load();return}
     $('#bkr').innerHTML=`<h3>You're booked</h3><p class="sm">Hi ${esc(name)}, welcome to Crave. Table <b style="color:#ecd39b">${esc(j.order.table_no)}</b> is yours.</p>${ticket(j.order,`${fmtDate(j.order.event_date)} · ${j.order.slot} · ${guests} guests`)}<p class="sm" style="margin-top:12px;color:#cfe8d9">${waNote(j.whatsapp)}</p><a class="btn-o" href="#me" style="margin-top:12px">See it in My Crave</a>`;
     load();$('#bkr').scrollIntoView({behavior:'smooth',block:'start'})};
@@ -103,21 +103,21 @@ function mountPasses(){showMode();let EV=[];
     $('#evl').innerHTML=EV.length?'<div class="box">'+EV.map(e=>{const [y,m,d]=e.event_date.split('-').map(Number),dt=new Date(y,m-1,d);return `<div class="ev"><div class="dt"><b>${d}</b><span>${dt.toLocaleDateString('en-IN',{month:'short'})}</span></div><div><h4>${esc(e.title)}</h4><p>${dt.toLocaleDateString('en-IN',{weekday:'long'})} · ${esc(e.starts||'')} · ${e.price?inr(e.price)+' per person':'Free entry'} · ${e.left>0?e.left+' left':'Sold out'}</p></div><button class="btn-o" data-ev="${esc(e.id)}" ${e.left>0?'':'disabled'}>${e.left>0?'Get tickets':'Sold out'}</button></div>`}).join('')+'</div>':'<p class="sm">No upcoming events right now. Follow @_thecraverestobar_ for the next one.</p>'};
   render();
   $('#evl').onclick=e=>{const b=e.target.closest('[data-ev]');if(!b)return;const ev=EV.find(x=>x.id===b.dataset.ev);
-    $('#evr').innerHTML=`<h3>${esc(ev.title)}</h3><p class="sm">${fmtDate(ev.event_date)} · ${esc(ev.starts||'')}</p><form id="tk" novalidate><div class="row2"><div><label class="lbl" for="tkq">Tickets</label><input id="tkq" type="number" min="1" max="${Math.min(10,ev.left)}" value="2" inputmode="numeric"></div><div><label class="lbl" for="tkn">Name</label><input id="tkn" maxlength="40" autocomplete="name" value="${esc(SES&&SES.name||'')}"></div></div><div class="sum" id="tks" style="margin-top:14px"></div><p class="err" id="tke" role="alert"></p><button class="btn-g" id="tkb" style="width:100%">${ev.price?'Pay':'Confirm'}</button></form>`;
+    $('#evr').innerHTML=`<h3>${esc(ev.title)}</h3><p class="sm">${fmtDate(ev.event_date)} · ${esc(ev.starts||'')}</p><form id="tk" novalidate><div class="row2"><div><label class="lbl" for="tkq">Tickets</label><input id="tkq" type="number" min="1" max="${Math.min(10,ev.left)}" value="2" inputmode="numeric"></div><div><label class="lbl" for="tkn">Name</label><input id="tkn" maxlength="40" autocomplete="name" value="${esc(SES&&SES.name||'')}"></div></div><label class="lbl" for="tke2">Email (optional)</label><input id="tke2" type="email" autocomplete="email" maxlength="120" placeholder="Get the tickets by email too"><div class="sum" id="tks" style="margin-top:14px"></div><p class="err" id="tke" role="alert"></p><button class="btn-g" id="tkb" style="width:100%">${ev.price?'Pay':'Confirm'}</button></form>`;
     const s=()=>{const q=+$('#tkq').value||0;$('#tks').innerHTML=`<div><span>${q} × ${ev.price?inr(ev.price):'Free'}</span><b>${inr(q*ev.price)}</b></div>`;$('#tkb').textContent=ev.price?'Pay '+inr(q*ev.price):'Confirm'};s();$('#tkq').oninput=s;
     $('#evr').scrollIntoView({behavior:'smooth',block:'start'});
     $('#tk').onsubmit=async x=>{x.preventDefault();const e2=$('#tke');e2.textContent='';const qty=+$('#tkq').value,name=$('#tkn').value.trim();
       if(!(qty>=1&&qty<=10)){e2.textContent='1–10 tickets per order';return}if(!name){e2.textContent='Enter your name';return}
       if(need('#passes'))return;
       const b2=$('#tkb');b2.disabled=true;b2.textContent=ev.price?'Processing payment…':'Confirming…';
-      const j=await api('tickets',{event_id:ev.id,qty,name});b2.disabled=false;s();
+      const j=await api('tickets',{event_id:ev.id,qty,name,email:$('#tke2').value.trim()});b2.disabled=false;s();
       if(!j.ok){e2.textContent=j.error;return}
       $('#evr').innerHTML=`<h3>Confirmed</h3><p class="sm">Hi ${esc(name)}, your ${qty} ${qty>1?'passes':'pass'} for ${esc(ev.title)} are confirmed.${ev.price&&CFG&&!CFG.payments?' (Test mode: no money was taken.)':''}</p>${ticket(j.order,`${fmtDate(j.order.event_date)} · ${qty} ${qty>1?'people':'person'}`)}<p class="sm" style="margin-top:12px;color:#cfe8d9">${waNote(j.whatsapp)}</p><a class="btn-o" href="#me" style="margin-top:12px">See it in My Crave</a>`;render()}};
 }
 
 /* ---------- rewards explainer ---------- */
 const rewards=()=>`<section class="os"><div class="wrap">${head('Crave points','Eat anywhere. Party at Crave.','Every bill at The Crave Restobar and our two partner restaurants earns Crave points on your phone number. Spend them at Crave.')}
-<div class="grid3"><div class="box"><h3>Earn</h3><p class="sm">5 points for every ₹100 you spend at Crave, Restaurant A or Restaurant B. Just give your mobile number at billing.</p></div>
+<div class="grid3"><div class="box"><h3>Earn</h3><p class="sm">5 points for every ₹100 you spend at Crave, Restaurant A or Restaurant B (10 for Gold members, 15 for Black). Just give your mobile number at billing.</p></div>
 <div class="box"><h3>Grow</h3><p class="sm">1 point = ₹1. Watch your balance build in My Crave, across all three places.</p></div>
 <div class="box"><h3>Redeem</h3><p class="sm">Once you have 250 points or more, use them on your bill at The Crave Restobar.</p></div></div>
 <div style="margin-top:26px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn-g" href="#me">See my points</a><a class="btn-o" href="#book">Book a table</a></div></div></section>${foot()}`;
@@ -127,6 +127,7 @@ const me=()=>`<section class="os"><div class="wrap">${head('Your account','My Cr
 let wqTimer=null;
 async function mountMe(){showMode();if(need('#me'))return;
   const j=await api('me');if(!j.ok){if(!SES){need('#me');return}$('#mev').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
+  window.CRAVE_ME=j;
   const c=await cfg();const min=c.min_redeem||250,pct=Math.min(100,Math.round(j.points/min*100));
   const up=(j.orders||[]).filter(o=>o.event_date>=today()&&o.status!=='cancelled'),past=(j.orders||[]).filter(o=>!up.includes(o));
   $('#mev').innerHTML=`<div class="grid3">
@@ -143,7 +144,7 @@ async function mountMe(){showMode();if(need('#me'))return;
     const tick=()=>{const t=$('#wqt');if(!t){clearInterval(wqTimer);return}t.textContent=left>0?`Valid for ${Math.floor(left/60)}:${pad(left%60)}`:'Expired. Tap “Pay with wallet QR” again';left--;if(left<-1)clearInterval(wqTimer)};tick();wqTimer=setInterval(tick,1000)};
   $('#wab').onclick=()=>{const w=$('#wq');w.innerHTML=`<form id="wa" novalidate style="margin-top:12px"><div class="chips">${[500,1000,2000,5000].map(a=>`<button type="button" class="chip" data-a="${a}">${inr(a)}</button>`).join('')}</div><input id="waa" type="number" min="100" max="50000" inputmode="numeric" placeholder="Amount" style="margin-top:10px"><p class="err" id="wae"></p><button class="btn-g" style="width:100%">Add money</button><p class="sm" style="margin-top:8px">${c.payments?'Pay securely with UPI, card or netbanking.':'Test mode: money is added without payment until Razorpay is connected.'}</p></form>`;
     $('#wa').onclick=e=>{const a=e.target.closest('[data-a]');if(a)$('#waa').value=a.dataset.a};
-    $('#wa').onsubmit=async e=>{e.preventDefault();const r=await api('wallet_topup',{amount:+$('#waa').value});if(!r.ok){$('#wae').textContent=r.error;return}mountMe()}};
+    $('#wa').onsubmit=async e=>{e.preventDefault();const r=await api('wallet_topup',{amount:+$('#waa').value});if(!r.ok){$('#wae').textContent=r.error;return}window.OS.mount.me()}};
 }
 
 const O=window.OS||{routes:{},mount:{}};
@@ -152,4 +153,5 @@ Object.assign(O.mount,{login:mountLogin,me:mountMe,book:mountBook,passes:mountPa
 delete O.routes['crave-os'];delete O.mount['crave-os'];
 window.OS=O;
 window.CRAVE_SESSION=()=>SES;
+window.CRAVE_LIB={api,cfg,need,esc,inr,fmtDate,when,qr,ticket,head,showMode,foot,today,pad,OUT,$};
 })();
