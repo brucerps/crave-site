@@ -132,7 +132,7 @@ function shell(){const t=TABS(S);if(!tab||!t.find(x=>x[0]===tab))tab=t[0][0];
 const V={
 door:()=>`<div class="card"><h2>Door check-in</h2><p class="sm">Scan the guest's QR from WhatsApp or My Crave. The code must match the booking, and each QR works once.</p>
   <div class="cam" id="cam"><div class="msg"><button class="btn" id="scan" style="width:auto">Start scanning</button></div></div>
-  <form id="mf" novalidate><label for="mc">Or type the booking / ticket code</label><input id="mc" autocapitalize="characters" placeholder="TB-8K2Q4M or PS-…" maxlength="12"><button class="btn o">Check in</button></form>
+  <form id="mf" novalidate><label for="mc">Or type the booking / ticket code</label><input id="mc" autocapitalize="characters" placeholder="TB-8K2Q4M or PS-…" maxlength="60"><button class="btn o">Check in</button></form>
   <div id="dr"></div></div>`,
 bill:()=>`<div class="card"><h2>Add points for a bill</h2><p class="sm">${esc(OUT[S.outlet])}: 5 points for every ₹100. Points work across Crave, Restaurant A and Restaurant B.</p>
   <form id="bf" novalidate><div class="row"><div><label for="bp">Customer mobile</label><input id="bp" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ba">Bill amount (₹)</label><input id="ba" inputmode="numeric" placeholder="e.g. 2450"></div></div>
