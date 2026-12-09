@@ -171,3 +171,5 @@
 .policy h4{font-family:Gloock,serif;font-weight:400;text-transform:uppercase;color:#ecd39b;margin:22px 0 6px;font-size:18px}
 .policy p{color:#cfc6b6;line-height:1.7;margin:8px 0}
 .foot .pl a{color:#a99f8e;text-decoration:none}.foot .pl a:hover{color:#e2c88f}
+.cartbar{display:none}
+@media(max-width:860px){.cartbar:not([hidden]){display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:40;justify-content:space-between;align-items:center;min-height:56px;padding:0 18px;border:0;background:#c9a65e;color:#0b0a09;font:500 15px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer}}
