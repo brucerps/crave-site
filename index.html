@@ -62,7 +62,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 <div class="veil" id="veil"></div>
 <nav class="menu" id="menu" aria-label="Site">
   <button class="x" id="closeMenu" aria-label="Close menu">✕</button>
-  <a href="#home">Home</a><a href="#sagar-sunset">Sagar Sunset</a><a href="#beach-road-martini">Beach Road Martini</a><a href="#rushikonda-breeze">Rushikonda Breeze</a><a href="#dolphins-nose">Dolphin's Nose</a><a href="#nights">Nights at Crave</a><a href="#book">Book a table</a><a href="#passes">Passes & events</a><a href="#membership">Membership</a><a href="#rewards">Rewards & coupons</a><a href="#reviews">Google reviews</a><a href="#our-story">Our Story</a><a href="#find-crave">Finding Crave</a><a href="#crave-os" style="color:#857a68">Crave OS (staff)</a>
+  <a href="#home">Home</a><a href="#sagar-sunset">Sagar Sunset</a><a href="#beach-road-martini">Beach Road Martini</a><a href="#rushikonda-breeze">Rushikonda Breeze</a><a href="#dolphins-nose">Dolphin's Nose</a><a href="#nights">Nights at Crave</a><a href="#book">Book a table</a><a href="#passes">Event tickets</a><a href="#me">My Crave · points & wallet</a><a href="#rewards">Crave points</a><a href="#membership">Membership</a><a href="#reviews">Google reviews</a><a href="#our-story">Our Story</a><a href="#find-crave">Finding Crave</a><a href="admin.html" style="color:#857a68">Staff login</a>
   <small>Opp. Radisson Blu, Sagar Nagar, Vizag</small>
 </nav>
 
@@ -187,7 +187,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 </style>
 
 <script src="qrcode.js"></script>
-<script src="os.js"></script>
+<script src="os.js"></script><script src="live.js"></script>
 <script>
 {
 const D=[
@@ -253,10 +253,10 @@ const home=()=>`
 <section>${D.map((d,i)=>`<article class="full pour">${pic(d)}
  <p class="side l">${d.lt}</p><div class="side r"><p class="kick">Spirited Nights</p><h3 class="t">${d.name.replace(' ','<br>')}</h3><a class="more" href="#${d.id}">Read More</a></div></article>${GODS[i]?godSec(GODS[i]):''}`).join('')}</section>
 <section class="feat-strip"><div class="wrap"><p class="kick">Plan your night</p><h2 class="t">Everything, in one place</h2><div class="fgrid">
- <a href="#book"><b>Book a table</b><span>Pick a night, a time and a spot. QR confirmation on WhatsApp.</span></a>
- <a href="#passes"><b>Passes & events</b><span>Event-night entry passes, one QR for your whole group.</span></a>
+ <a href="#book"><b>Book a table</b><span>Pick your exact table on the floor. Table number + QR on WhatsApp.</span></a>
+ <a href="#passes"><b>Event tickets</b><span>Book event nights like a movie ticket. QR on WhatsApp.</span></a>
  <a href="#membership"><b>Membership</b><span>Skip cover charges, priority entry, more points.</span></a>
- <a href="#rewards"><b>Rewards & coupons</b><span>Earn Crave points. Use partner coupons across Vizag.</span></a>
+ <a href="#rewards"><b>Crave points</b><span>5 points on every ₹100 at Crave and our partner restaurants.</span></a>
  <a href="#reviews"><b>Review us</b><span>Loved the night? Tell Google and earn 100 points.</span></a></div></div></section>
 <section class="full nights-b">${vid('vid/nights.mp4','vid/nights.jpg')}<div class="cap"><p class="kick">Nights at Crave</p><h2 class="t">Endless vibes</h2><a class="more" href="#nights">See this week</a></div></section>${foot}`;
 

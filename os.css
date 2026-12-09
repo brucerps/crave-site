@@ -117,3 +117,23 @@
 .fgrid b{display:block;font-family:Gloock,serif;font-weight:400;font-size:24px;text-transform:uppercase;color:#ecd39b;line-height:1.05}
 .fgrid span{display:block;font-size:14px;color:#a99f8e;margin-top:10px}
 .list td:first-child{white-space:nowrap}
+/* live platform: floor map, account */
+.floor{border:1px solid #2e271d;background:#050403;padding:14px;display:grid;gap:14px}
+.stage{text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#9b8456;border:1px dashed #4a3c22;padding:10px}
+.stage.bar{border-style:solid}
+.zone p{margin:0 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#857a68}
+.tbls{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
+.tbl{min-height:64px;border:1px solid #c9a65e;background:#0b0907;color:#ecd39b;cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px;font:13px Inter,sans-serif;border-radius:50%;aspect-ratio:1}
+.tbl.s8,.tbl.s10{border-radius:14px;aspect-ratio:auto;grid-column:span 2}
+.tbl b{font-family:Gloock,serif;font-weight:400;font-size:18px}.tbl span{font-size:11px;color:#a99f8e}
+.tbl[aria-pressed=true]{background:#c9a65e;color:#0b0a09}.tbl[aria-pressed=true] span{color:#2a2116}
+.tbl:disabled{border-color:#3a3128;color:#4d4337;cursor:not-allowed;background:repeating-linear-gradient(45deg,#0b0907 0 6px,#141009 6px 12px)}
+.tbl:disabled span{color:#4d4337}
+.tbl:focus-visible{outline:2px solid #e2c88f;outline-offset:3px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#a99f8e;margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #c9a65e}
+.legend .lg-taken{border-color:#3a3128;background:#141009}.legend .lg-sel{background:#c9a65e}
+.big{font-family:Gloock,serif;font-size:clamp(40px,5vw,60px);color:#ecd39b;line-height:1}
+.bar{height:6px;background:#221d16;margin:14px 0 10px}.bar i{display:block;height:100%;background:#c9a65e}
+.os h3.sub{font-family:Gloock,serif;font-weight:400;text-transform:uppercase;color:#ecd39b;font-size:24px;margin:40px 0 14px}
+.box .ticket{margin-top:0}
