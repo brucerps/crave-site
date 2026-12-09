@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Crave Restobar</title>
+<meta name="description" content="The Crave Restobar, Sagar Nagar, Vizag (opp. Radisson Blu). Signature cocktails, DJ nights and events. Book a table, buy event tickets and earn Crave points.">
+<meta property="og:title" content="The Crave Restobar · Vizag">
+<meta property="og:description" content="Good food. Great drinks. Endless vibes. Book a table or get event tickets.">
+<meta property="og:image" content="img/hero.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#000000">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BarOrPub","name":"The Crave Restobar","image":"img/hero.jpg","telephone":"+91-9676966574","servesCuisine":["Indian","Continental","Cocktails"],"address":{"@type":"PostalAddress","streetAddress":"Opp. Radisson Blu, Sagar Nagar","addressLocality":"Visakhapatnam","addressRegion":"Andhra Pradesh","postalCode":"530045","addressCountry":"IN"},"sameAs":["https://www.instagram.com/_thecraverestobar_/"],"acceptsReservations":"True"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Pinyon+Script&family=Neuton:ital,wght@0,400;1,400&family=Caveat:wght@500&family=Inter:wght@300;400&display=swap" rel="stylesheet">
@@ -189,7 +196,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 </style>
 
 <script src="qrcode.js"></script>
-<script src="os.js?v=2"></script><script src="live.js?v=5"></script><script src="live2.js?v=4"></script>
+<script src="os.js?v=2"></script><script src="live.js?v=6"></script><script src="live2.js?v=5"></script>
 <script>
 {
 const D=[
@@ -233,7 +240,7 @@ const godSec=g=>`<section class="full god" data-god="${g.k}" aria-label="${g.nam
 const POEM=['When the shore fell quiet and the city slept early,','the sea grew restless, the moon grew surly.','A hunger rose up from the Sagar Nagar sand,','for music and fire and a glass in each hand.','The fishermen came, the dancers, the brave.','They lit up a corner and named it Crave.','The waves keep the rhythm, the moon keeps the light.','Come hungry, leave happy. Crave never says goodnight.'];
 const SERVE=['img/s1.jpg','img/s2.jpg','img/s3.jpg','img/s4.jpg'];
 const $=s=>document.querySelector(s),V=$('#view');
-const vid=(src,poster)=>`<video src="${src}" poster="${poster}" autoplay muted loop playsinline preload="auto"></video>`;
+const vid=(src,poster)=>{const m=innerWidth<820||(navigator.connection&&navigator.connection.saveData);const s=m?src.replace(".mp4","-m.mp4"):src;const hero=src.includes("hero");return `<video src="${s}" poster="${poster}" autoplay muted loop playsinline preload="${hero?"auto":"metadata"}"></video>`};
 const pic=d=>`<picture><source media="(max-width:760px)" srcset="${d.tall}"><img src="${d.wide}" alt="${d.name} cocktail" style="object-position:${d.pos}" loading="lazy"></picture>`;
 const map=`<svg class="map" viewBox="0 0 520 440" role="img" aria-label="Gold line map of the Vizag coast with Crave marked at Sagar Nagar">
  <path d="M40 430 C 80 392 110 372 140 352 C 168 334 176 312 198 300 C 214 292 214 276 230 270 C 252 262 262 244 282 232 C 300 222 306 204 326 194 C 350 182 360 160 384 148 C 410 136 428 112 452 96 C 470 84 486 62 506 44" fill="none" stroke="#c9a65e" stroke-width="2"/>

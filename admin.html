@@ -68,6 +68,9 @@ td.r,th.r{text-align:right}
 .qcard{background:#fff;color:#111;padding:14px;text-align:center;display:grid;gap:4px}.qcard img{width:100%;aspect-ratio:1}.qcard b{font-family:Gloock,serif;font-weight:400;font-size:22px;text-transform:uppercase}.qcard span{font-size:12px}
 @media print{.top,nav.tabs,.test,.card>div>.btn,.card>.sm,.card h2{display:none!important}body,main,.card{background:#fff!important;border:0!important;padding:0!important}.qgrid{grid-template-columns:repeat(3,1fr)}.qcard{break-inside:avoid;border:1px solid #ccc}}
 @media(max-width:640px){nav.tabs{flex-wrap:wrap;gap:6px}nav.tabs button{min-height:40px;padding:0 12px;font-size:14px;flex:1 1 auto}.top h1{display:none}.top img{height:34px}.top .who{font-size:11px}.top button{min-height:36px;padding:0 10px}main{padding-top:14px}.card{padding:14px}}
+.chk{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);margin:14px 0 4px}.chk input{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
+textarea{width:100%;color:var(--ink);background:#000;border:1px solid #3d342a;padding:12px 14px;font:15px Inter,sans-serif}
+@media print{.ord,.oa,#tpr,#tcsv{display:none!important}table{color:#000}th,td{border-color:#ccc}}
 .test{display:none;background:#2a2012;color:var(--gold-l);font-size:12px;padding:6px max(4vw,14px);border-bottom:1px solid #4a3c22}
 </style>
 </head>
@@ -92,7 +95,7 @@ async function api(action,data={}){
     if(r.status===401&&action!=='staff_login'){logout();return j}return j}
   catch(e){return {ok:false,error:'No connection. Check the internet and try again.'}}
 }
-function logout(){S=null;try{sessionStorage.removeItem('crave-staff')}catch(e){}stopCam();draw()}
+function logout(){if(S)fetch(API,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+S.token},body:'{"action":"logout"}'}).catch(()=>{});S=null;try{sessionStorage.removeItem('crave-staff')}catch(e){}stopCam();draw()}
 
 /* ---------- camera QR scanner (BarcodeDetector where available, jsQR otherwise) ---------- */
 let cam=null;
@@ -130,8 +133,11 @@ const TABS=s=>{const t=[];const crave=s.outlet==='crave',boss=['owner','finance'
   if(crave)t.push(['wallet','Wallet']);
   if(crave)t.push(['tonight','Bookings']);
   if(boss)t.push(['report','Finance']);
+  if(['owner','manager'].includes(s.role))t.push(['manage','Manage']);
+  if(s.role==='owner')t.push(['staff','Staff']);
   if(['owner','manager'].includes(s.role))t.push(['qrs','Table QR codes']);
   if(['owner','manager'].includes(s.role))t.push(['broadcast','WhatsApp broadcast']);
+  if(['owner','manager','finance'].includes(s.role))t.push(['alerts','Alerts']);
   return t};
 let tab=null;
 function shell(){const t=TABS(S);if(!tab||!t.find(x=>x[0]===tab))tab=t[0][0];
@@ -146,8 +152,9 @@ door:()=>`<div class="card"><h2>${S.outlet==='crave'?'Scan QR':'Scan offer'}</h2
   <div id="dr"></div></div>`,
 bill:()=>`<div class="card"><h2>Add points for a bill</h2><p class="sm">${esc(OUT[S.outlet])}: 5 points for every ₹100. Points work across Crave, Restaurant A and Restaurant B.</p>
   <form id="bf" novalidate><div class="row"><div><label for="bp">Customer mobile</label><input id="bp" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ba">Bill amount (₹)</label><input id="ba" inputmode="numeric" placeholder="e.g. 2450"></div></div>
-  <div class="row"><div><label for="bn">Name (if new)</label><input id="bn" maxlength="40"></div><div><label for="br">Bill number</label><input id="br" maxlength="30" placeholder="Stops double points"></div></div>
+  <div class="row"><div><label for="bn">Name (if new)</label><input id="bn" maxlength="40"></div><div><label for="br">Bill number (required)</label><input id="br" maxlength="30" placeholder="From your billing system"></div></div>
   <p class="sm" id="bprev" style="margin-top:10px"></p><p class="err" id="be"></p><button class="btn">Add points</button></form><div id="bres"></div></div>
+  ${['owner','manager','finance'].includes(S.role)?`<div class="card"><h2>Reverse points</h2><p class="sm">If a bill is refunded or was entered by mistake, take its points back.</p><form id="rvf" novalidate><div class="row"><div><label for="rvb">Bill number</label><input id="rvb" maxlength="30"></div><div><label for="rvo">Outlet</label><select id="rvo"><option value="crave">Crave</option><option value="outlet-a">Restaurant A</option><option value="outlet-b">Restaurant B</option></select></div></div><p class="err" id="rve"></p><button class="btn o">Reverse points</button></form><div id="rvr"></div></div>`:''}
   ${S.outlet==='crave'?`<div class="card"><h2>Redeem points</h2><p class="sm">Only at Crave. A guest needs at least 250 points. 1 point = ₹1 off the bill.</p>
   <form id="rf" novalidate><div class="row"><div><label for="rp">Customer mobile</label><input id="rp" inputmode="numeric" maxlength="10"></div><div><label for="rn">Points to redeem</label><input id="rn" inputmode="numeric"></div></div>
   <div id="rbal" class="sm" style="margin-top:10px"></div><p class="err" id="re"></p><button class="btn">Redeem</button></form><div id="rres"></div></div>`:''}`,
@@ -162,6 +169,9 @@ qrs:()=>`<div class="card"><div style="display:flex;justify-content:space-betwee
 broadcast:()=>`<div class="card"><h2>WhatsApp broadcast</h2><p class="sm">Sends an approved WhatsApp template to guests who opted in to Crave Club updates. Meta must approve the template first (Marketing category). The template should start with “Hi {{1}}” (filled with the guest’s name); {{2}} is your message below.</p>
   <form id="bcf" novalidate><label for="bca">Who gets it</label><select id="bca"><option value="all">Everyone opted in</option><option value="members">Members only</option><option value="visited30">Visited in the last 30 days</option></select><p class="sm" id="bcc" style="margin-top:8px"></p>
   <div class="row"><div><label for="bct">Template name</label><input id="bct" placeholder="crave_weekly_update"></div><div><label for="bcv">Message ({{2}})</label><input id="bcv" maxlength="200" placeholder="Techno Friday this week, ladies free till 10"></div></div><p class="err" id="bce"></p><button class="btn">Send broadcast</button></form><div id="bcr"></div></div>`,
+manage:()=>`<div class="card"><h2>Manage</h2><p class="sm">Change the menu, events, tables, vouchers, offers, memberships and outlet names. Changes go live on the website straight away.</p><div class="chips" id="mchips" style="margin-top:12px">${[['menu','Menu'],['events','Events'],['tables','Tables'],['vouchers','Cover & vouchers'],['offers','Offers'],['tiers','Memberships'],['outlets','Outlets']].map(([k,l],i)=>`<button class="chip" data-ent="${k}" aria-pressed="${i===0}">${l}</button>`).join('')}</div></div><div id="mbody"></div>`,
+staff:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Staff</h2><button class="btn" id="sadd" style="width:auto;margin:0">Add staff</button></div><p class="sm">Each person gets their own PIN. Turn someone off the day they leave, and their access stops immediately.</p><div id="sform"></div><div id="slist" style="margin-top:12px"></div></div>`,
+alerts:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Alerts</h2><button class="btn o" id="aseen" style="width:auto;margin:0">Mark all seen</button></div><p class="sm">Bot attacks on login, repeated wrong PINs, WhatsApp failures, unusual points activity, event cancellations and errors show up here.</p><div id="alist" style="margin-top:12px"></div></div>`,
 tonight:()=>`<div class="card"><h2>Bookings & tickets</h2><div class="row"><div><label for="td">Date</label><input type="date" id="td" value="${today()}"></div><div style="display:flex;align-items:flex-end"><button class="btn o" id="tr">Refresh</button></div></div><div id="tl" style="margin-top:14px"></div></div>`,
 report:()=>`<div class="card"><h2>Finance</h2><div class="row"><div><label for="rf1">From</label><input type="date" id="rf1" value="${today().slice(0,8)}01"></div><div><label for="rf2">To</label><input type="date" id="rf2" value="${today()}"></div></div><button class="btn o" id="rgo">Show</button></div><div id="rout"></div>`
 };
@@ -169,7 +179,7 @@ report:()=>`<div class="card"><h2>Finance</h2><div class="row"><div><label for="
 function card(ok,title,rows,warn){return `<div class="res ${ok?'ok':'bad'}" role="status"><div class="big">${esc(title)}</div>${rows?`<div class="kv">${rows.map(([k,v])=>`<span>${esc(k)}</span><b>${esc(v)}</b>`).join('')}</div>`:''}${warn?`<div class="warn">${esc(warn)}</div>`:''}</div>`}
 const M={
 door(){const go=async p=>{$('#dr').innerHTML='<p class="sm">Checking…</p>';const j=await api('scan',{payload:p});const o=j.order;let html;
-    if(j.ok&&j.type==='voucher')html=card(true,'✓ '+j.title,[['Take off the bill',inr(j.value)],['Guest',j.name||'—']],j.kind==='cover'?'Cover charge paid. Full amount redeemable on food & drinks tonight.':null);
+    if(j.ok&&j.type==='voucher'){html=card(true,'✓ '+j.title,[['Guest',j.name||'—'],['Balance',inr(j.remaining)+' of '+inr(j.value)],['Valid till',fmtDate(j.valid_until)]],j.kind==='cover'?'Cover charge paid. The balance is redeemable on food & drinks.':null)+`<form id="vuf" novalidate class="card" style="margin-top:10px"><label for="vua">Use on this bill (₹)</label><input id="vua" inputmode="numeric" value="${j.remaining}"><p class="err" id="vue"></p><button class="btn">Use voucher</button></form>`;window.__vp=p}
     else if(j.ok&&j.type==='offer')html=card(true,'✓ '+j.title,[['Offer',j.detail],['Terms',j.terms||'—']]);
     else if(j.ok&&j.type==='member')html=card(true,'✓ '+j.title,[['Guest',j.name||'—'],['Valid till',fmtDate(j.until)],['Cover charge',j.cover_free?'Waived':'Applies']]);
     else{const rows=o?[['Guest',o.name],[o.kind==='booking'?'Table':'Event',o.kind==='booking'?o.table_no+' · '+o.slot:o.event],[o.kind==='booking'?'Guests':'Entries',String(o.qty)],['Date',fmtDate(o.event_date)],['Code',o.id]]:null;
@@ -177,6 +187,8 @@ door(){const go=async p=>{$('#dr').innerHTML='<p class="sm">Checking…</p>';con
       html=j.ok?card(true,'✓ Welcome in',rows,j.warn):card(false,'✕ '+(j.error||'Not valid'),rows)}
     if(!j.ok&&j.type!=='entry'&&!o)html=card(false,'✕ '+(j.error||'Not valid'));
     $('#dr').innerHTML=html;
+    const vf=$('#vuf');if(vf)vf.onsubmit=async ev=>{ev.preventDefault();const b=vf.querySelector('.btn');b.disabled=true;const r=await api('voucher_use',{payload:window.__vp,amount:+$('#vua').value});b.disabled=false;
+      if(!r.ok){$('#vue').textContent=r.error;return}$('#dr').innerHTML=card(true,`✓ ${inr(r.used)} taken off the bill`,[['Voucher',r.title],['Left on voucher',inr(r.remaining)]],r.remaining?'The rest stays on the guest’s voucher for next time.':'Voucher fully used.')};
     $('#cam').innerHTML='<div class="msg"><button class="btn" id="scan" style="width:auto">Scan next</button></div>'};
   $('#cam').onclick=e=>{if(e.target.id==='scan'){$('#dr').innerHTML='';startCam($('#cam'),go)}};
   $('#mf').onsubmit=e=>{e.preventDefault();const v=$('#mc').value.trim().toUpperCase();if(v){stopCam();go(v);$('#mc').value=''}}},
@@ -186,6 +198,7 @@ bill(){const prev=()=>{const a=+$('#ba').value||0;$('#bprev').textContent=a?`Ear
     if(!j.ok){$('#be').textContent=j.error;return}
     $('#bres').innerHTML=card(true,`+${j.earned} points`,[['Mobile',$('#bp').value],['Rate',`${j.rate} per ₹100${j.tier?' ('+j.tier+' member)':''}`],['Points balance',String(j.points)],['Wallet',inr(j.wallet)]],j.points>=250?'Can redeem at Crave now.':`${250-j.points} more points until they can redeem.`);
     e.target.reset();prev()};
+  if($('#rvf'))$('#rvf').onsubmit=async e=>{e.preventDefault();if(!confirm('Take back the points for this bill?'))return;const r=await api('reverse_bill',{bill_ref:$('#rvb').value.trim(),outlet:$('#rvo').value});if(!r.ok){$('#rve').textContent=r.error;return}$('#rve').textContent='';$('#rvr').innerHTML=card(true,`${r.reversed} points reversed`,[['Points now',String(r.points)]]);e.target.reset()};
   if($('#rf')){const look=async()=>{const p=$('#rp').value.replace(/\D/g,'');if(p.length!==10){$('#rbal').textContent='';return}const j=await api('lookup',{phone:p});
       $('#rbal').innerHTML=j.ok?(j.found?`${esc(j.customer.name||'Guest')}: <b style="color:#ecd39b">${j.points} points</b> ${j.points>=250?'· can redeem':'· needs 250 to redeem'}`:'No Crave account for this number yet.'):esc(j.error)};
     $('#rp').oninput=look;
@@ -224,11 +237,44 @@ broadcast(){const count=async()=>{const j=await api('broadcast',{audience:$('#bc
   $('#bcf').onsubmit=async e=>{e.preventDefault();$('#bce').textContent='';if(!confirm('Send this WhatsApp broadcast now?'))return;const b=e.target.querySelector('.btn');b.disabled=true;b.textContent='Sending…';
     const j=await api('broadcast',{audience:$('#bca').value,template:$('#bct').value.trim(),var1:$('#bcv').value.trim()});b.disabled=false;b.textContent='Send broadcast';
     if(!j.ok){$('#bce').textContent=j.error;return}$('#bcr').innerHTML=card(true,`✓ Sent to ${j.sent}`,[['Failed',String(j.failed)]])}},
-tonight(){const load=async()=>{$('#tl').innerHTML='<p class="sm">Loading…</p>';const j=await api('today',{date:$('#td').value});
-    if(!j.ok){$('#tl').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
-    const o=j.orders,inn=o.filter(x=>x.checked_in_at).length;
-    $('#tl').innerHTML=`<p class="sm">${o.length} bookings & tickets · ${inn} arrived</p>`+(o.length?`<div class="scroll"><table><thead><tr><th>Code</th><th>Guest</th><th>What</th><th>Time</th><th class="r">Pax</th><th>Status</th></tr></thead><tbody>${o.map(r=>`<tr><td style="white-space:nowrap">${esc(r.id)}</td><td>${esc(r.name)}<div class="sm">${esc(r.phone)}</div></td><td>${esc(r.kind==='booking'?'Table '+r.table_no:r.event)}</td><td style="white-space:nowrap">${esc(r.slot||'')}</td><td class="r">${r.qty}</td><td>${r.checked_in_at?`<span class="pill in">In ${new Date(r.checked_in_at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span>`:'<span class="pill">Expected</span>'}</td></tr>`).join('')}</tbody></table></div>`:'')};
+tonight(){let last=null;const boss=['owner','manager'].includes(S.role);
+  const draw=(j,offline)=>{last=j;const o=j.orders,inn=o.filter(x=>x.checked_in_at).length;
+    $('#tl').innerHTML=(offline?`<p class="warn">Offline: showing the list saved at ${new Date(j.saved).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}. Check guests by name and code, and tick them on paper.</p>`:'')+`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><p class="sm">${o.length} bookings & tickets · ${inn} arrived</p><div style="display:flex;gap:8px"><button class="btn o" id="tpr" style="width:auto;margin:0;min-height:42px">Print list</button><button class="btn o" id="tcsv" style="width:auto;margin:0;min-height:42px">CSV</button></div></div>`+(o.length?`<div class="scroll"><table><thead><tr><th>Code</th><th>Guest</th><th>What</th><th>Time</th><th class="r">Pax</th><th>Status</th>${boss?'<th>WhatsApp</th>':''}</tr></thead><tbody>${o.map(r=>`<tr><td style="white-space:nowrap">${esc(r.id)}</td><td>${esc(r.name)}<div class="sm">${esc(r.phone)}</div></td><td>${esc(r.kind==='booking'?(r.table_no?'Table '+r.table_no:'Table released'):r.event)}</td><td style="white-space:nowrap">${esc(r.slot||'')}</td><td class="r">${r.qty}</td><td>${r.checked_in_at?`<span class="pill in">In ${new Date(r.checked_in_at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span>`:r.status==='no_show'?'<span class="pill">No-show</span>':'<span class="pill">Expected</span>'}</td>${boss?`<td><span class="sm">${esc(r.wa_status||'—')}</span>${offline?'':` <button class="chip" data-rs="${esc(r.id)}" style="min-height:32px;padding:0 10px">Resend</button>`}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'')};
+  const load=async()=>{$('#tl').innerHTML='<p class="sm">Loading…</p>';const j=await api('today',{date:$('#td').value});
+    if(!j.ok){let c=null;try{c=JSON.parse(localStorage.getItem('crave-guestlist-'+$('#td').value))}catch(e){}if(c){draw(c,true);return}$('#tl').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
+    j.saved=Date.now();try{localStorage.setItem('crave-guestlist-'+j.date,JSON.stringify(j))}catch(e){}draw(j,false)};
+  $('#tl').onclick=async e=>{if(e.target.id==='tpr'){window.print();return}
+    if(e.target.id==='tcsv'&&last){const csv='data:text/csv;charset=utf-8,'+encodeURIComponent('code,guest,phone,what,time,pax,status\n'+last.orders.map(r=>[r.id,r.name,r.phone,r.kind==='booking'?'Table '+(r.table_no||''):r.event,r.slot||'',r.qty,r.checked_in_at?'in':r.status].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'));const a=document.createElement('a');a.href=csv;a.download='crave-guests-'+last.date+'.csv';a.click();return}
+    const b=e.target.closest('[data-rs]');if(b){b.disabled=true;const r=await api('resend',{id:b.dataset.rs});b.textContent=r.ok?(r.whatsapp==='sent'?'Sent ✓':'Not connected'):'Failed'}};
   $('#tr').onclick=load;$('#td').onchange=load;load()},
+manage(){let ent='menu',data=null;
+  const val=(spec,v)=>spec.t==='list'?(Array.isArray(v)?v.join('\n'):''):v??'';
+  const input=(f,spec,v)=>spec.t==='bool'?`<label class="chk"><input type="checkbox" name="${f}" ${v?'checked':''}> ${esc(spec.label)}</label>`:spec.t==='enum'?`<label>${esc(spec.label)}</label><select name="${f}">${spec.options.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`:spec.t==='list'?`<label>${esc(spec.label)}</label><textarea name="${f}" rows="4">${esc(val(spec,v))}</textarea>`:`<label>${esc(spec.label)}</label><input name="${f}" type="${spec.t==='int'?'number':spec.t==='date'?'date':'text'}" value="${esc(val(spec,v))}">`;
+  const form=row=>{const isNew=!row;const k=data.key;const F=data.fields;$('#mform').innerHTML=`<form id="mf2" class="card" novalidate><h2>${isNew?'Add':'Edit'}</h2>${isNew&&k==='no'?`<label>Table number</label><input name="no" maxlength="4" placeholder="T9">`:''}${Object.entries(F).map(([f,spec])=>input(f,spec,row?row[f]:(spec.t==='bool'?true:''))).join('')}<p class="err" id="mfe"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="width:auto">Save</button>${isNew?'':`<button type="button" class="btn o" id="mdel" style="width:auto">${['menu','events','vouchers','offers'].includes(ent)?'Hide':'Delete'}</button>`}${!isNew&&ent==='events'?`<button type="button" class="btn o" id="mcancel" style="width:auto">Cancel event & notify guests</button>`:''}<button type="button" class="btn o" id="mclose" style="width:auto">Close</button></div></form>`;
+    const f=$('#mf2');f.scrollIntoView({behavior:'smooth'});$('#mclose').onclick=()=>$('#mform').innerHTML='';
+    f.onsubmit=async e=>{e.preventDefault();const r={};new FormData(f);for(const el of f.elements){if(!el.name)continue;r[el.name]=el.type==='checkbox'?el.checked:el.value}const j=await api('manage_save',{entity:ent,key:row?row[k]:null,row:r});if(!j.ok){$('#mfe').textContent=j.error;return}$('#mform').innerHTML='';load()};
+    const d=$('#mdel');if(d)d.onclick=async()=>{if(!confirm('Sure?'))return;const j=await api('manage_delete',{entity:ent,key:row[k]});if(!j.ok){$('#mfe').textContent=j.error;return}$('#mform').innerHTML='';load()};
+    const c=$('#mcancel');if(c)c.onclick=async()=>{const msg=prompt('Message to ticket holders (optional):','Sorry, this event is cancelled.');if(msg===null)return;if(!confirm('Cancel this event and notify everyone with tickets?'))return;const j=await api('event_cancel',{event_id:row[k],message:msg});if(!j.ok){$('#mfe').textContent=j.error;return}alert(`Cancelled. ${j.notified} orders notified. Refunds due: ${inr(j.refunds_due)}`);$('#mform').innerHTML='';load()}};
+  const cols={menu:['section','name','price','available'],events:['event_date','title','price','capacity','active'],tables:['no','area','seats','min_spend'],vouchers:['title','kind','price','value','active'],offers:['outlet','title','active'],tiers:['name','price','points_per_100','cover_free'],outlets:['id','name']};
+  const load=async()=>{$('#mbody').innerHTML='<p class="sm">Loading…</p>';data=await api('manage_list',{entity:ent});if(!data.ok){$('#mbody').innerHTML=`<p class="err">${esc(data.error)}</p>`;return}
+    const C=cols[ent];$('#mbody').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><p class="sm">${data.rows.length} items · tap one to edit</p>${ent!=='outlets'&&ent!=='tiers'?'<button class="btn" id="madd" style="width:auto;margin:0;min-height:42px">Add</button>':''}</div><div class="scroll"><table><thead><tr>${C.map(c=>`<th>${esc(c==='no'?'Table':c==='id'?'ID':(data.fields[c]||{}).label||c)}</th>`).join('')}</tr></thead><tbody>${data.rows.map((r,i)=>`<tr data-i="${i}" style="cursor:pointer">${C.map(c=>`<td>${typeof r[c]==='boolean'?(r[c]?'✓':'—'):esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div><div id="mform"></div>`;
+    const a=$('#madd');if(a)a.onclick=()=>form(null);
+    $('#mbody').querySelector('tbody').onclick=e=>{const tr=e.target.closest('[data-i]');if(tr)form(data.rows[+tr.dataset.i])}};
+  $('#mchips').onclick=e=>{const c=e.target.closest('[data-ent]');if(!c)return;ent=c.dataset.ent;document.querySelectorAll('#mchips .chip').forEach(x=>x.setAttribute('aria-pressed',x===c));load()};
+  load()},
+staff(){const OUTL={crave:'Crave','outlet-a':'Restaurant A','outlet-b':'Restaurant B'};
+  const pinBox=(name,pin)=>card(true,`PIN for ${name}: ${pin}`,null,'Shown once. Give it to them privately; it can’t be seen again (reset it if lost).');
+  const form=r=>{$('#sform').innerHTML=`<form id="sf" class="card" novalidate style="margin-top:12px"><div class="row"><div><label>Name</label><input name="name" value="${esc(r?r.name:'')}"></div><div><label>Outlet</label><select name="outlet">${Object.entries(OUTL).map(([k,v])=>`<option value="${k}" ${r&&r.outlet===k?'selected':''}>${v}</option>`).join('')}</select></div></div><label>Role</label><select name="role">${[['staff','Staff (door / counter)'],['manager','Manager'],['finance','Finance'],['owner','Owner']].map(([k,v])=>`<option value="${k}" ${r&&r.role===k?'selected':''}>${v}</option>`).join('')}</select>${r?`<label class="chk"><input type="checkbox" name="active" ${r.active?'checked':''}> Active (untick when they leave)</label>`:''}<p class="err" id="sfe"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="width:auto">${r?'Save':'Add and create PIN'}</button>${r?'<button type="button" class="btn o" id="spin" style="width:auto">Reset PIN</button>':''}<button type="button" class="btn o" id="sclose" style="width:auto">Close</button></div></form>`;
+    $('#sclose').onclick=()=>$('#sform').innerHTML='';
+    $('#sf').onsubmit=async e=>{e.preventDefault();const f=e.target;const j=await api('staff_save',{id:r?r.id:null,name:f.name.value,outlet:f.outlet.value,role:f.role.value,active:r?f.active.checked:true});if(!j.ok){$('#sfe').textContent=j.error;return}$('#sform').innerHTML=j.pin?pinBox(f.name.value,j.pin):'';load()};
+    const p=$('#spin');if(p)p.onclick=async()=>{if(!confirm('Make a new PIN? The old one stops working now.'))return;const j=await api('staff_pin_reset',{id:r.id});if(!j.ok){$('#sfe').textContent=j.error;return}$('#sform').innerHTML=pinBox(r.name,j.pin)}};
+  let rows=[];const load=async()=>{const j=await api('staff_list');if(!j.ok){$('#slist').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}rows=j.staff;
+    $('#slist').innerHTML=`<div class="scroll"><table><thead><tr><th>Name</th><th>Outlet</th><th>Role</th><th>Status</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-i="${i}" style="cursor:pointer"><td>${esc(r.name)}</td><td>${OUTL[r.outlet]||r.outlet}</td><td>${esc(r.role)}</td><td>${r.active?'<span class="pill in">Active</span>':'<span class="pill">Off</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#slist').querySelector('tbody').onclick=e=>{const tr=e.target.closest('[data-i]');if(tr)form(rows[+tr.dataset.i])}};
+  $('#sadd').onclick=()=>form(null);load()},
+alerts(){const load=async(seen)=>{const j=await api('alerts',{seen});if(!j.ok){$('#alist').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
+    $('#alist').innerHTML=j.alerts.length?j.alerts.map(a=>`<div class="ord ${a.seen?'s-served':'s-new'}"><div class="oh"><b style="font-size:16px">${esc(a.kind.replace('_',' '))}</b><span>${when(a.created_at)}</span></div><p style="margin:6px 0 0">${esc(a.message)}</p></div>`).join(''):'<p class="sm">All quiet. No alerts.</p>';badge()};
+  $('#aseen').onclick=()=>load(true);load(false)},
 report(){const load=async()=>{$('#rout').innerHTML='<p class="sm">Loading…</p>';const j=await api('report',{from:$('#rf1').value,to:$('#rf2').value});
     if(!j.ok){$('#rout').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
     const t=j.by_outlet.reduce((a,o)=>({billed:a.billed+o.billed,given:a.given+o.points_given,red:a.red+o.points_redeemed,win:a.win+o.wallet_in,wout:a.wout+o.wallet_out}),{billed:0,given:0,red:0,win:0,wout:0});
@@ -249,6 +295,7 @@ report(){const load=async()=>{$('#rout').innerHTML='<p class="sm">Loading…</p>
   $('#rgo').onclick=load;load()}
 };
 
+async function badge(){if(!S||!['owner','manager','finance'].includes(S.role))return;const j=await api('alerts',{});const n=j.ok?j.alerts.filter(a=>!a.seen).length:0;const b=document.querySelector('[data-tab="alerts"]');if(b)b.textContent=n?`Alerts (${n})`:'Alerts'}
 function openTab(k){stopCam();tab=k;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));$('#pane').innerHTML=V[k]();M[k]()}
 function draw(){const app=$('#app');
   if(!S){app.innerHTML=loginView();$('#pin').focus();
@@ -257,7 +304,7 @@ function draw(){const app=$('#app');
       S={token:j.token,...j.staff};try{sessionStorage.setItem('crave-staff',JSON.stringify(S))}catch(x){}draw()};return}
   app.innerHTML=shell();$('#lo').onclick=logout;
   document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openTab(b.dataset.tab)};
-  openTab(tab);
+  openTab(tab);badge();
   api('config').then(c=>{if(c&&c.test_mode){const t=$('#test');if(t){t.style.display='block';t.textContent=(!c.whatsapp?'Test mode: WhatsApp not connected yet. ':'')+(!c.payments?'Payments are simulated until Razorpay is connected.':'')}}});
 }
 draw();
