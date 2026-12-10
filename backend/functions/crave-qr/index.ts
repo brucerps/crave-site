@@ -3,7 +3,7 @@
 // GET /crave-qr?table=T7&k=KEY  ->  PNG of the table's QR-menu link (for printing table stands).
 import QRCode from "npm:qrcode@1.5.4";
 
-const SITE = Deno.env.get("CRAVE_SITE") ?? "https://brucerps.github.io/crave-site/";
+const SITE = Deno.env.get("CRAVE_SITE") ?? "https://thecraverestobar.in/";
 
 Deno.serve(async (req) => {
   const u = new URL(req.url).searchParams;
