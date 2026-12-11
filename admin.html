@@ -72,7 +72,7 @@ td.r,th.r{text-align:right}
 textarea{width:100%;color:var(--ink);background:#000;border:1px solid #3d342a;padding:12px 14px;font:15px Inter,sans-serif}
 @media print{.ord,.oa,#tpr,#tcsv{display:none!important}table{color:#000}th,td{border-color:#ccc}}
 .test{display:none;background:#2a2012;color:var(--gold-l);font-size:12px;padding:6px max(4vw,14px);border-bottom:1px solid #4a3c22}
-</style>
+.pbar{height:6px;background:#221d16;margin:10px 0}.pbar i{display:block;height:100%;background:#c9a65e;transition:width .3s}.box{border:1px solid #3d342a;padding:14px;background:#0b0a09}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -166,9 +166,18 @@ wallet:()=>`<div class="card"><h2>Charge a wallet</h2><p class="sm">Ask the gues
   <p class="err" id="te"></p><button class="btn">Add to wallet</button></form><div id="tres"></div></div>`,
 orders:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Table orders</h2><div class="chips" id="ofil"><button class="chip" data-f="open" aria-pressed="true">Open</button><button class="chip" data-f="all" aria-pressed="false">Tonight</button></div></div><p class="sm">Orders from the table QR menu. Refreshes every 10 seconds and beeps for new ones.</p><div id="ol" style="margin-top:12px"></div></div>`,
 qrs:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Table QR codes</h2><button class="btn o" style="width:auto;margin:0" onclick="window.print()">Print</button></div><p class="sm">Print and put one on each table. Guests scan it to open the menu and order for that table.</p><div id="ql" class="qgrid"></div></div>`,
-broadcast:()=>`<div class="card"><h2>WhatsApp broadcast</h2><p class="sm">Sends an approved WhatsApp template to guests who opted in to Crave Club updates. Meta must approve the template first (Marketing category). The template should start with “Hi {{1}}” (filled with the guest’s name); {{2}} is your message below.</p>
-  <form id="bcf" novalidate><label for="bca">Who gets it</label><select id="bca"><option value="all">Everyone opted in</option><option value="members">Members only</option><option value="visited30">Visited in the last 30 days</option></select><p class="sm" id="bcc" style="margin-top:8px"></p>
-  <div class="row"><div><label for="bct">Template name</label><input id="bct" placeholder="crave_weekly_update"></div><div><label for="bcv">Message ({{2}})</label><input id="bcv" maxlength="200" placeholder="Techno Friday this week, ladies free till 10"></div></div><p class="err" id="bce"></p><button class="btn">Send broadcast</button></form><div id="bcr"></div></div>`,
+broadcast:()=>`<div class="card"><h2>WhatsApp broadcast</h2><p class="sm">Send a message with a photo to an Excel list of numbers, or to guests who opted in. It goes from Crave’s WhatsApp number using a Meta-approved Marketing template. People who reply STOP are skipped automatically.</p>
+  <form id="bcf" novalidate>
+  <label>Send to</label><div class="chips" id="bcsrc" style="margin-top:6px"><button type="button" class="chip" data-src="file" aria-pressed="true">Excel / CSV list</button><button type="button" class="chip" data-src="db" aria-pressed="false">Crave guests (opted in)</button></div>
+  <div id="bcfile" style="margin-top:10px"><label for="bcx">Excel or CSV file</label><input id="bcx" type="file" accept=".xlsx,.xls,.csv"><p class="sm" style="margin-top:6px">One row per person. A column called <b>Phone</b> (or Mobile / Number / WhatsApp) and, if you have it, <b>Name</b>.</p></div>
+  <div id="bcdb" hidden style="margin-top:10px"><label for="bca">Which guests</label><select id="bca"><option value="all">Everyone opted in</option><option value="members">Members only</option><option value="visited30">Visited in the last 30 days</option></select></div>
+  <p class="sm" id="bcc" style="margin-top:8px"></p>
+  <label for="bcp" style="margin-top:12px">Photo (optional, JPG or PNG under 5 MB)</label><input id="bcp" type="file" accept="image/jpeg,image/png"><img id="bcpv" alt="" hidden style="max-width:220px;border-radius:10px;margin-top:8px">
+  <label for="bcm" style="margin-top:12px">Message</label><textarea id="bcm" rows="4" maxlength="900" placeholder="Techno Friday this week with DJ Arjun. Ladies free till 10 PM. Book your table on thecraverestobar.in"></textarea>
+  <label for="bct" style="margin-top:12px">Template name</label><input id="bct" placeholder="crave_update_photo">
+  <p class="sm" style="margin-top:6px">Templates: <b>crave_update_photo</b> (with photo) or <b>crave_update</b> (text only). Line breaks become “ · ”.</p>
+  <div class="box" id="bcpre" style="margin-top:12px;white-space:pre-wrap" hidden></div>
+  <p class="err" id="bce"></p><button class="btn" id="bcgo">Send broadcast</button></form><div id="bcr"></div></div>`,
 manage:()=>`<div class="card"><h2>Manage</h2><p class="sm">Change the menu, events, tables, vouchers, offers, memberships and outlet names. Changes go live on the website straight away.</p><div class="chips" id="mchips" style="margin-top:12px">${[['menu','Menu'],['events','Events'],['tables','Tables'],['vouchers','Cover & vouchers'],['offers','Offers'],['tiers','Memberships'],['outlets','Outlets']].map(([k,l],i)=>`<button class="chip" data-ent="${k}" aria-pressed="${i===0}">${l}</button>`).join('')}</div></div><div id="mbody"></div>`,
 staff:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Staff</h2><button class="btn" id="sadd" style="width:auto;margin:0">Add staff</button></div><p class="sm">Each person gets their own PIN. Turn someone off the day they leave, and their access stops immediately.</p><div id="sform"></div><div id="slist" style="margin-top:12px"></div></div>`,
 alerts:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Alerts</h2><button class="btn o" id="aseen" style="width:auto;margin:0">Mark all seen</button></div><p class="sm">Bot attacks on login, repeated wrong PINs, WhatsApp failures, unusual points activity, event cancellations and errors show up here.</p><div id="alist" style="margin-top:12px"></div></div>`,
@@ -232,11 +241,44 @@ orders(){let f='open',seen=null,timer=null;const beep=()=>{try{const a=new Audio
   load();timer=setInterval(load,10000)},
 qrs(){(async()=>{const j=await api('table_qrs');if(!j.ok){$('#ql').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
   $('#ql').innerHTML=j.tables.map(t=>`<div class="qcard"><img src="${API.replace('crave-api','crave-qr')}?table=${encodeURIComponent(t.no)}&k=${encodeURIComponent(t.qr_secret)}" alt="QR for table ${esc(t.no)}" loading="lazy"><b>Table ${esc(t.no)}</b><span>Scan to see the menu & order</span></div>`).join('')})()},
-broadcast(){const count=async()=>{const j=await api('broadcast',{audience:$('#bca').value,dry_run:true});$('#bcc').textContent=j.ok?`${j.count} ${j.count===1?'person':'people'} opted in for this audience.${j.whatsapp?'':' WhatsApp is not connected yet.'}`:j.error};
-  $('#bca').onchange=count;count();
-  $('#bcf').onsubmit=async e=>{e.preventDefault();$('#bce').textContent='';if(!confirm('Send this WhatsApp broadcast now?'))return;const b=e.target.querySelector('.btn');b.disabled=true;b.textContent='Sending…';
-    const j=await api('broadcast',{audience:$('#bca').value,template:$('#bct').value.trim(),var1:$('#bcv').value.trim()});b.disabled=false;b.textContent='Send broadcast';
-    if(!j.ok){$('#bce').textContent=j.error;return}$('#bcr').innerHTML=card(true,`✓ Sent to ${j.sent}`,[['Failed',String(j.failed)]])}},
+broadcast(){let src='file',list=[],photo=null,stop=false;
+  const show=()=>{const m=$('#bcm').value.trim().replace(/\s*\n+\s*/g,' · ');const pv=$('#bcpre');pv.hidden=!m;pv.textContent=m?`Hi ${(list[0]&&list[0].name)||'Ravi'}, ${m}`:''};
+  const setCount=(txt)=>{$('#bcc').textContent=txt};
+  const norm=v=>{const d=String(v??'').replace(/\D/g,'').slice(-10);return /^[6-9]\d{9}$/.test(d)?d:null};
+  const loadXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+  $('#bcsrc').onclick=async e=>{const c=e.target.closest('[data-src]');if(!c)return;src=c.dataset.src;$('#bcsrc').querySelectorAll('[data-src]').forEach(x=>x.setAttribute('aria-pressed',x===c));$('#bcfile').hidden=src!=='file';$('#bcdb').hidden=src!=='db';list=[];setCount('');if(src==='db')loadDb()};
+  const loadDb=async()=>{setCount('Counting…');const j=await api('broadcast_audience',{audience:$('#bca').value});if(!j.ok){setCount(j.error);return}list=j.list;setCount(`${list.length} ${list.length===1?'person':'people'} opted in.${j.whatsapp?'':' WhatsApp is not connected yet.'}`);show()};
+  $('#bca').onchange=loadDb;
+  $('#bcx').onchange=async()=>{const f=$('#bcx').files[0];list=[];if(!f){setCount('');return}setCount('Reading the file…');
+    try{await loadXlsx()}catch(e){setCount('Could not load the Excel reader. Check the internet, or save the sheet as CSV.');return}
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    if(!rows.length){setCount('The file is empty.');return}
+    const hdr=rows[0].map(h=>String(h).toLowerCase());let pc=hdr.findIndex(h=>/phone|mobile|number|whatsapp|contact/.test(h)),nc=hdr.findIndex(h=>/name/.test(h)),start=1;
+    if(pc<0){pc=rows[0].findIndex(v=>norm(v));start=0}
+    if(pc<0){setCount('No phone number column found. Add a column called Phone.');return}
+    const seen=new Set();let bad=0,dup=0;
+    for(const r of rows.slice(start)){const p=norm(r[pc]);if(!p){if(String(r[pc]).trim())bad++;continue}if(seen.has(p)){dup++;continue}seen.add(p);list.push({phone:p,name:nc>=0?String(r[nc]).trim().slice(0,40):''})}
+    setCount(`${list.length} valid numbers${bad?` · ${bad} invalid skipped`:''}${dup?` · ${dup} duplicates removed`:''}.`);show()};
+  $('#bcp').onchange=()=>{const f=$('#bcp').files[0];photo=null;$('#bcpv').hidden=true;$('#bce').textContent='';if(!f)return;
+    if(!/^image\/(jpeg|png)$/.test(f.type)){$('#bce').textContent='Use a JPG or PNG photo';return}if(f.size>5*1024*1024){$('#bce').textContent='Photo must be under 5 MB';return}
+    photo=f;$('#bcpv').src=URL.createObjectURL(f);$('#bcpv').hidden=false;if(!$('#bct').value)$('#bct').placeholder='crave_update_photo'};
+  $('#bcm').oninput=show;
+  $('#bcf').onsubmit=async e=>{e.preventDefault();const er=$('#bce');er.textContent='';
+    const text=$('#bcm').value.trim().replace(/\s*\n+\s*/g,' · ');const tpl=($('#bct').value.trim()||(photo?'crave_update_photo':'crave_update')).toLowerCase();
+    if(!list.length){er.textContent=src==='file'?'Choose the Excel or CSV file first':'Nobody in this audience yet';return}if(!text){er.textContent='Write the message';return}
+    if(!confirm(`Send this WhatsApp to ${list.length} ${list.length===1?'person':'people'} now?`))return;
+    const go=$('#bcgo');go.disabled=true;stop=false;let image_url='';
+    if(photo){go.textContent='Uploading photo…';const data=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.readAsDataURL(photo)});
+      const u=await api('media_upload',{type:photo.type,data});if(!u.ok){er.textContent=u.error;go.disabled=false;go.textContent='Send broadcast';return}image_url=u.url}
+    const label=(src==='file'?'Excel: '+($('#bcx').files[0]||{}).name:'Guests: '+$('#bca').value).slice(0,60);
+    let sent=0,failed=0,skipped=0,errs=[];
+    $('#bcr').innerHTML=`<div class="box" style="margin-top:14px"><p id="bcprog">Starting…</p><div class="pbar"><i id="bcbar" style="width:0%"></i></div><button class="btn o" id="bcstop" style="width:auto;margin-top:10px">Stop</button></div>`;
+    $('#bcstop').onclick=()=>{stop=true};
+    for(let i=0;i<list.length&&!stop;i+=40){const j=await api('broadcast_send',{template:tpl,text,image_url,list:list.slice(i,i+40),label});
+      if(!j.ok){er.textContent=j.error;break}sent+=j.sent;failed+=j.failed;skipped+=j.skipped;errs.push(...(j.errors||[]));
+      const done=Math.min(i+40,list.length);$('#bcprog').textContent=`Sending… ${done} of ${list.length}`;$('#bcbar').style.width=(done/list.length*100)+'%'}
+    go.disabled=false;go.textContent='Send broadcast';
+    $('#bcr').innerHTML=card(failed===0&&sent>0,`${stop?'Stopped. ':''}✓ Sent to ${sent}`,[['Failed',String(failed)],['Skipped (STOP / invalid)',String(skipped)]],errs.length?'First errors: '+errs.slice(0,3).join(' | '):'')}},
 tonight(){let last=null;const boss=['owner','manager'].includes(S.role);
   const draw=(j,offline)=>{last=j;const o=j.orders,inn=o.filter(x=>x.checked_in_at).length;
     $('#tl').innerHTML=(offline?`<p class="warn">Offline: showing the list saved at ${new Date(j.saved).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}. Check guests by name and code, and tick them on paper.</p>`:'')+`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><p class="sm">${o.length} bookings & tickets · ${inn} arrived</p><div style="display:flex;gap:8px"><button class="btn o" id="tpr" style="width:auto;margin:0;min-height:42px">Print list</button><button class="btn o" id="tcsv" style="width:auto;margin:0;min-height:42px">CSV</button></div></div>`+(o.length?`<div class="scroll"><table><thead><tr><th>Code</th><th>Guest</th><th>What</th><th>Time</th><th class="r">Pax</th><th>Status</th>${boss?'<th>WhatsApp</th>':''}</tr></thead><tbody>${o.map(r=>`<tr><td style="white-space:nowrap">${esc(r.id)}</td><td>${esc(r.name)}<div class="sm">${esc(r.phone)}</div></td><td>${esc(r.kind==='booking'?(r.table_no?'Table '+r.table_no:'Table released'):r.event)}</td><td style="white-space:nowrap">${esc(r.slot||'')}</td><td class="r">${r.qty}</td><td>${r.checked_in_at?`<span class="pill in">In ${new Date(r.checked_in_at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span>`:r.status==='no_show'?'<span class="pill">No-show</span>':'<span class="pill">Expected</span>'}</td>${boss?`<td><span class="sm">${esc(r.wa_status||'—')}</span>${offline?'':` <button class="chip" data-rs="${esc(r.id)}" style="min-height:32px;padding:0 10px">Resend</button>`}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'')};

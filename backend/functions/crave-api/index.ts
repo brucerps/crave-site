@@ -31,6 +31,59 @@ const LIVE = () => Deno.env.get("CRAVE_LIVE") === "1"; // launch gate: no test O
 const testPayOk = () => !PAY_ON() && !LIVE();
 const POINTS_PER_100 = 5, MIN_REDEEM = 250;
 
+// ---------- Razorpay ----------
+// Flow: paid action -> payGate creates a Razorpay order and returns {pay} -> customer pays in Razorpay Checkout ->
+// pay_verify (signature check) or the payment.captured webhook calls fulfil() -> the original action runs once, marked as paid.
+// If it can no longer be fulfilled (e.g. sold out meanwhile) the payment is refunded in full automatically.
+const TRUSTED = new WeakSet<object>();
+const FEE_PCT = () => Math.max(0, Math.min(5, Number(Deno.env.get("CONV_FEE_PCT") ?? "0") || 0));
+const rzpAuth = () => "Basic " + btoa(`${Deno.env.get("RAZORPAY_KEY_ID")}:${Deno.env.get("RAZORPAY_KEY_SECRET")}`);
+async function hmacHex(key: string, msg: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg))), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+const safeEq = (a: string, b: string) => a.length === b.length && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function payGate(action: string, b: any, phone: string, amount: number, label: string): Promise<Response | null> {
+  if (!(amount > 0) || TRUSTED.has(b)) return null;
+  if (!PAY_ON()) return testPayOk() ? null : fail("Online payment is being switched on. Please try again shortly", 503);
+  const base = amount * 100, fee = Math.round(base * FEE_PCT() / 100), total = base + fee;
+  const id = "PY-" + rand(10);
+  const { action: _a, ...rest } = b;
+  const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { Authorization: rzpAuth(), "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: total, currency: "INR", receipt: id, notes: { action, phone, item: label.slice(0, 200) } }) }).catch(() => null);
+  const o = r ? await r.json().catch(() => ({})) : {};
+  if (!r || !r.ok || !o.id) { await alert("payment", `Razorpay order failed: ${String(o?.error?.description ?? r?.status ?? "unreachable").slice(0, 160)}`); return fail("Could not start the payment. Try again", 502); }
+  const { error } = await db.from("crave_payments").insert({ id, action, phone, amount: base, fee, total, label, body: rest, status: "created", rzp_order_id: o.id });
+  if (error) return fail("Could not start the payment. Try again", 500);
+  const { data: c } = await db.from("crave_customers").select("name,email").eq("phone", phone).maybeSingle();
+  return out({ ok: true, pay: { key: Deno.env.get("RAZORPAY_KEY_ID"), order_id: o.id, amount: total, fee, label, name: c?.name ?? "", email: c?.email ?? "", contact: "+91" + phone } });
+}
+async function fulfil(orderId: string, paymentId: string): Promise<any> {
+  const { data: p } = await db.from("crave_payments").select("*").eq("rzp_order_id", orderId).maybeSingle();
+  if (!p) return { ok: false, error: "Payment not found" };
+  const { data: lock } = await db.from("crave_payments").update({ status: "processing", payment_id: paymentId, updated_at: new Date().toISOString() }).eq("id", p.id).eq("status", "created").select("id");
+  if (!lock?.length) {
+    for (let i = 0; i < 12; i++) {
+      const { data: q } = await db.from("crave_payments").select("status,result").eq("id", p.id).single();
+      if (q && q.status !== "processing") return q.result ?? { ok: q.status === "paid" };
+      await sleep(500);
+    }
+    return { ok: false, error: "Payment received. We're confirming it now, check My Crave in a minute" };
+  }
+  const body = { ...p.body, _payment_id: paymentId }; TRUSTED.add(body);
+  let res: any;
+  try { res = await (await customer[p.action](body, p.phone)).json(); } catch (_e) { res = { ok: false, error: "Something went wrong" }; }
+  if (res.ok) { await db.from("crave_payments").update({ status: "paid", result: res, updated_at: new Date().toISOString() }).eq("id", p.id); return res; }
+  const rf = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}/refund`, { method: "POST", headers: { Authorization: rzpAuth(), "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: p.total, notes: { reason: String(res.error ?? "").slice(0, 200) } }) }).catch(() => null);
+  const refunded = !!rf?.ok;
+  const r2 = { ok: false, refunded, error: `${res.error ?? "Could not complete"}. Your ₹${(p.total / 100).toLocaleString("en-IN")} ${refunded ? "has been refunded and reaches your account in 5–7 working days" : "will be refunded. Crave has been alerted"}` };
+  await db.from("crave_payments").update({ status: refunded ? "refunded" : "refund_failed", result: r2, updated_at: new Date().toISOString() }).eq("id", p.id);
+  await alert("payment", `Auto-refund ${refunded ? "done" : "FAILED, refund manually in Razorpay"} for ${p.id} (${p.action}, ₹${p.total / 100}): ${res.error}`);
+  return r2;
+}
+
 // ---------- WhatsApp ----------
 async function wa(phone: string, name: string, components: unknown[], tries = 2): Promise<{ status: string; response: any }> {
   if (!WA_ON()) return { status: "queued_not_connected", response: null };
@@ -145,7 +198,7 @@ async function ensureCustomer(phone: string, name?: string) {
 // ---------- handlers ----------
 const pub: Record<string, (b: any, req: Request) => Promise<Response>> = {
   async config() {
-    return out({ ok: true, live: LIVE(), pow_bits: POW_BITS, test_mode: !WA_ON() || !PAY_ON(), whatsapp: WA_ON(), payments: PAY_ON(), email: EMAIL_ON(), reviews: !!Deno.env.get("GOOGLE_PLACES_KEY"), slots: SLOTS, points_per_100: POINTS_PER_100, min_redeem: MIN_REDEEM });
+    return out({ ok: true, live: LIVE(), pow_bits: POW_BITS, test_mode: !WA_ON() || !PAY_ON(), whatsapp: WA_ON(), payments: PAY_ON(), fee_pct: FEE_PCT(), email: EMAIL_ON(), reviews: !!Deno.env.get("GOOGLE_PLACES_KEY"), slots: SLOTS, points_per_100: POINTS_PER_100, min_redeem: MIN_REDEEM });
   },
   async events() {
     const { data: ev } = await db.from("crave_events").select("*").eq("active", true).gte("event_date", today()).order("event_date");
@@ -324,12 +377,11 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     const left = e.capacity - (sold ?? []).reduce((a: number, r: any) => a + r.qty, 0);
     if (qty > left) return fail(left ? `Only ${left} left` : "Sold out");
     const name = clean(b.name, 40); if (!name) return fail("Enter your name");
-    // TODO Razorpay: create order here, return it, and confirm only after the payment signature is verified.
-    if (e.price > 0 && !testPayOk()) return fail("Online payment is being switched on. Please try again shortly", 503);
+    const gate = await payGate("tickets", b, phone, e.price * qty, `${qty} × ${e.title} (${fmt(e.event_date)})`); if (gate) return gate;
     await ensureCustomer(phone, name);
     if (b.email) { const e = emailOk(b.email); if (!e) return fail("Enter a valid email, or leave it empty"); await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
     const o = { id: "PS-" + rand(6), secret: rand(8), kind: "pass", name, phone, event: e.title, event_date: e.event_date, slot: e.starts,
-      qty, total: e.price * qty, paid: true, status: "confirmed", details: { event_id: e.id, unit_price: e.price, payment: e.price ? "test_mode" : "free" } };
+      qty, total: e.price * qty, paid: true, status: "confirmed", details: { event_id: e.id, unit_price: e.price, payment: e.price ? (TRUSTED.has(b) ? b._payment_id : "test_mode") : "free" } };
     const { error } = await db.from("crave_orders").insert(o);
     if (error) { const m = String(error.message ?? ""); if (m.includes("SOLD_OUT")) { const n = parseInt(m.replace(/\D+/g, " ").trim()) || 0; return fail(n ? `Only ${n} left` : "Sold out", 409); } return fail("Could not issue tickets. Try again", 500); }
     const whatsapp = await confirmOrder(o);
@@ -342,9 +394,9 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
   },
   async wallet_topup(b, phone) {
     const amt = int(b.amount); if (!(amt >= 100 && amt <= 50000)) return fail("Add ₹100 to ₹50,000");
-    // TODO Razorpay: credit only after a verified payment webhook.
-    if (!testPayOk()) return fail("Online payment is being switched on. Please try again shortly", 503);
-    await db.from("crave_wallet").insert({ phone, outlet: "crave", kind: "topup", amount: amt, method: "test_mode", note: "Website top-up (test mode)" });
+    const gate = await payGate("wallet_topup", b, phone, amt, `Crave wallet top-up ₹${amt}`); if (gate) return gate;
+    const paid = TRUSTED.has(b);
+    await db.from("crave_wallet").insert({ phone, outlet: "crave", kind: "topup", amount: amt, method: paid ? "razorpay" : "test_mode", note: paid ? `Website top-up · ${b._payment_id}` : "Website top-up (test mode)" });
     return out({ ok: true, ...(await balances(phone)) });
   },
   async profile(b, phone) {
@@ -358,15 +410,15 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
   async buy_voucher(b, phone) {
     const { data: t } = await db.from("crave_voucher_types").select("*").eq("id", clean(b.type_id, 30)).eq("active", true).maybeSingle();
     if (!t) return fail("Pick a voucher");
-    if (!testPayOk()) return fail("Online payment is being switched on. Please try again shortly", 503);
     const { data: me } = await db.from("crave_customers").select("name").eq("phone", phone).single();
     let owner = phone, ownerName = me?.name ?? "", gift = false, msg = null as string | null;
     if (b.gift) {
       const gp = phoneOf(b.gift_phone); if (!gp) return fail("Enter the friend's mobile number");
       ownerName = clean(b.gift_name, 40); if (!ownerName) return fail("Enter the friend's name");
       owner = gp; gift = gp !== phone; msg = clean(b.gift_message, 140) || null;
-      await ensureCustomer(gp, ownerName);
     }
+    const gate = await payGate("buy_voucher", b, phone, t.price, t.title); if (gate) return gate;
+    if (gift) await ensureCustomer(owner, ownerName);
     const v = { id: "CV-" + rand(6), secret: rand(8), type_id: t.id, kind: t.kind, buyer_phone: phone, owner_phone: owner, owner_name: ownerName, gift_message: msg, is_gift: gift,
       value: t.value, remaining: t.value, paid: t.price, valid_until: addDays(today(), t.kind === "cover" ? 60 : 180) };
     const { error } = await db.from("crave_vouchers").insert(v);
@@ -385,7 +437,7 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     if (!t) return fail("Pick a membership");
     const cur = await activeTier(phone);
     if (cur && cur.crave_tiers.points_per_100 >= t.points_per_100) return fail(`You're already a ${cur.crave_tiers.name} member till ${fmt(cur.ends)}`);
-    if (t.price > 0 && !testPayOk()) return fail("Online payment is being switched on. Please try again shortly", 503);
+    const gate = await payGate("buy_membership", b, phone, t.price, `Crave ${t.name} membership (1 year)`); if (gate) return gate;
     const m = { id: "CM-" + rand(6), secret: rand(8), phone, tier: t.id, starts: today(), ends: addDays(today(), 365), amount: t.price };
     const { error } = await db.from("crave_memberships").insert(m);
     if (error) return fail("Could not start the membership. Try again", 500);
@@ -395,6 +447,15 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     const to = await customerEmail(phone);
     if (to) await sendEmail(to, `Welcome to Crave ${t.name}`, `Crave ${t.name}`, [`Welcome, ${c?.name || "there"}!`, ...t.perks, `Member till ${fmt(m.ends)}.`, `Member ID: ${m.id}`], m.id, m.secret);
     return out({ ok: true, membership: { ...m, name: t.name }, whatsapp: w.status });
+  },
+  async pay_verify(b, phone) {
+    if (!PAY_ON()) return fail("Payments are not connected");
+    const oid = clean(b.razorpay_order_id, 40), pid = clean(b.razorpay_payment_id, 40), sig = clean(b.razorpay_signature, 128);
+    const want = await hmacHex(Deno.env.get("RAZORPAY_KEY_SECRET")!, `${oid}|${pid}`);
+    if (!sig || !safeEq(want, sig)) { await alert("payment", `Payment signature check failed for ${oid}`); return fail("Payment could not be verified. If money was taken, it is refunded automatically", 400); }
+    const { data: p } = await db.from("crave_payments").select("phone").eq("rzp_order_id", oid).maybeSingle();
+    if (!p || p.phone !== phone) return fail("Payment not found", 404);
+    return out(await fulfil(oid, pid));
   },
   async claim_offer(b, phone) {
     const { data: f } = await db.from("crave_offers").select("*").eq("id", clean(b.offer_id, 30)).eq("active", true).maybeSingle();
@@ -575,6 +636,49 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     await db.from("crave_broadcasts").insert({ template: tpl, audience: aud, var1, sent, failed, staff_id: s.id });
     return out({ ok: true, sent, failed });
   },
+  async media_upload(b, s) {
+    if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager can upload", 403);
+    const type = String(b.type ?? ""); if (!["image/jpeg", "image/png"].includes(type)) return fail("Use a JPG or PNG photo");
+    let bytes: Uint8Array; try { bytes = Uint8Array.from(atob(String(b.data ?? "")), (c) => c.charCodeAt(0)); } catch { return fail("Could not read the photo"); }
+    if (bytes.length < 100 || bytes.length > 5 * 1024 * 1024) return fail("Photo must be under 5 MB");
+    const path = `broadcast/${today()}-${rand(8)}.${type === "image/png" ? "png" : "jpg"}`;
+    const { error } = await db.storage.from("crave-media").upload(path, bytes, { contentType: type, upsert: false });
+    if (error) return fail("Upload failed. Try again", 500);
+    return out({ ok: true, url: db.storage.from("crave-media").getPublicUrl(path).data.publicUrl });
+  },
+  async broadcast_audience(b, s) {
+    if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager can send broadcasts", 403);
+    const aud = ["all", "members", "visited30"].includes(b.audience) ? b.audience : "all";
+    const { data: opted } = await db.from("crave_customers").select("phone,name").eq("wa_optin", true).limit(5000);
+    let rows = (opted ?? []) as any[];
+    if (aud === "members") { const { data } = await db.from("crave_memberships").select("phone").gte("ends", today()); const m = new Set((data ?? []).map((r: any) => r.phone)); rows = rows.filter((r) => m.has(r.phone)); }
+    if (aud === "visited30") { const since = new Date(Date.now() - 30 * 864e5).toISOString(); const { data } = await db.from("crave_orders").select("phone").not("checked_in_at", "is", null).gte("checked_in_at", since); const { data: p2 } = await db.from("crave_points").select("phone").gte("created_at", since); const v = new Set([...(data ?? []), ...(p2 ?? [])].map((r: any) => r.phone)); rows = rows.filter((r) => v.has(r.phone)); }
+    return out({ ok: true, list: rows.map((r) => ({ phone: r.phone, name: r.name ?? "" })), whatsapp: WA_ON() });
+  },
+  async broadcast_send(b, s) {
+    if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager can send broadcasts", 403);
+    if (!WA_ON()) return fail("WhatsApp is not connected yet");
+    const tpl = clean(b.template, 60).toLowerCase(); if (!/^[a-z0-9_]{3,60}$/.test(tpl)) return fail("Enter the approved template name");
+    const text = clean(b.text, 900); if (!text) return fail("Write the message");
+    const img = String(b.image_url ?? "");
+    if (img && !img.startsWith(Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/crave-media/")) return fail("Upload the photo again");
+    const list = (Array.isArray(b.list) ? b.list : []).slice(0, 40).map((x: any) => ({ p: phoneOf(x?.phone), n: clean(x?.name, 40) }));
+    const ps = list.map((x: any) => x.p).filter(Boolean) as string[];
+    const { data: outs } = ps.length ? await db.from("crave_wa_optouts").select("phone").in("phone", ps) : { data: [] };
+    const blocked = new Set((outs ?? []).map((r: any) => r.phone));
+    let sent = 0, failed = 0, skipped = 0; const errors: string[] = [];
+    for (const x of list) {
+      if (!x.p || blocked.has(x.p)) { skipped++; continue; }
+      const comps: unknown[] = [];
+      if (img) comps.push({ type: "header", parameters: [{ type: "image", image: { link: img } }] });
+      comps.push(body(x.n || "there", text));
+      const r = await wa(x.p, tpl, comps, 1);
+      if (r.status === "sent") sent++; else { failed++; if (errors.length < 3) errors.push(`${x.p}: ${String(r.response?.error?.message ?? "failed").slice(0, 120)}`); }
+      await sleep(150);
+    }
+    await db.from("crave_broadcasts").insert({ template: tpl, audience: clean(b.label, 60) || "list", var1: text.slice(0, 200), sent, failed, staff_id: s.id });
+    return out({ ok: true, sent, failed, skipped, errors });
+  },
   async resend(b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager can resend", 403);
     const { data: o } = await db.from("crave_orders").select("*").eq("id", clean(b.id, 12).toUpperCase()).maybeSingle();
@@ -719,7 +823,41 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
   },
 };
 
+async function hooks(req: Request, hook: string): Promise<Response> {
+  if (hook === "razorpay") {
+    const sec = Deno.env.get("RAZORPAY_WEBHOOK_SECRET"); if (!sec || req.method !== "POST") return new Response("off", { status: 503 });
+    const raw = await req.text();
+    if (!safeEq(await hmacHex(sec, raw), req.headers.get("x-razorpay-signature") ?? "")) return new Response("bad signature", { status: 401 });
+    const ev = JSON.parse(raw);
+    const pm = ev?.payload?.payment?.entity;
+    if ((ev.event === "payment.captured" || ev.event === "order.paid") && pm?.order_id) await fulfil(pm.order_id, pm.id);
+    if (ev.event === "refund.failed") await alert("payment", `Razorpay refund failed: ${ev?.payload?.refund?.entity?.id ?? ""}`);
+    return new Response("ok");
+  }
+  if (hook === "whatsapp") {
+    const u = new URL(req.url);
+    if (req.method === "GET") {
+      const ok = u.searchParams.get("hub.mode") === "subscribe" && u.searchParams.get("hub.verify_token") === Deno.env.get("WA_VERIFY_TOKEN");
+      return new Response(ok ? (u.searchParams.get("hub.challenge") ?? "") : "forbidden", { status: ok ? 200 : 403 });
+    }
+    const raw = await req.text();
+    const appSecret = Deno.env.get("WA_APP_SECRET");
+    if (appSecret && !safeEq("sha256=" + await hmacHex(appSecret, raw), req.headers.get("x-hub-signature-256") ?? "")) return new Response("bad signature", { status: 401 });
+    const j = JSON.parse(raw || "{}");
+    for (const en of j.entry ?? []) for (const ch of en.changes ?? []) for (const m of ch.value?.messages ?? []) {
+      const p = phoneOf(m.from); const t = String(m.text?.body ?? m.button?.text ?? "").trim().toUpperCase();
+      if (!p) continue;
+      if (/^(STOP|UNSUBSCRIBE|STOP PROMOTIONS)$/.test(t)) { await db.from("crave_wa_optouts").upsert({ phone: p }); await db.from("crave_customers").update({ wa_optin: false }).eq("phone", p); }
+      if (/^(START|SUBSCRIBE)$/.test(t)) { await db.from("crave_wa_optouts").delete().eq("phone", p); await db.from("crave_customers").update({ wa_optin: true }).eq("phone", p); }
+    }
+    return new Response("ok");
+  }
+  return new Response("not found", { status: 404 });
+}
+
 Deno.serve(async (req) => {
+  const hook = new URL(req.url).searchParams.get("hook");
+  if (hook) { try { return await hooks(req, hook); } catch (e) { console.error("hook", e); return new Response("error", { status: 500 }); } }
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return fail("POST only", 405);
   let b: any; try { b = await req.json(); } catch { return fail("bad json"); }

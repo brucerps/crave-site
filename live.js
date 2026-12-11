@@ -26,6 +26,20 @@ async function api(action,data={}){
   return j;
 }
 const cfg=async()=>CFG||(CFG=await api('config'));
+/* Razorpay: a paid action returns {pay}; open Checkout, then confirm on the server (signature checked there). */
+let RZP=null;
+const loadRzp=()=>RZP||(RZP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=ok;sc.onerror=()=>{RZP=null;no()};document.head.appendChild(sc)}));
+async function payApi(action,data={}){
+  const j=await api(action,data);if(!j.ok||!j.pay)return j;
+  try{await loadRzp()}catch(e){return {ok:false,error:'Could not open the payment window. Check your internet and try again.'}}
+  const p=j.pay;
+  const r=await new Promise(done=>{const rz=new window.Razorpay({key:p.key,order_id:p.order_id,amount:p.amount,currency:'INR',name:'The Crave Restobar',description:p.label+(p.fee?` (incl. ₹${(p.fee/100).toFixed(2)} convenience fee)`:''),
+    prefill:{name:p.name,email:p.email,contact:p.contact},theme:{color:'#c9a65e'},
+    handler:x=>done({ok:true,x}),modal:{ondismiss:()=>done({ok:false,error:'Payment cancelled. Nothing was charged.'}),confirm_close:true}});
+    rz.on('payment.failed',f=>done({ok:false,error:'Payment failed: '+((f&&f.error&&f.error.description)||'please try again')+'. If money was taken, it is refunded automatically.'}));rz.open()});
+  if(!r.ok)return r;
+  return api('pay_verify',r.x);
+}
 const need=(next)=>{if(SES)return false;try{sessionStorage.setItem('crave-next',next)}catch(e){};location.hash='#login';return true};
 const head=(kick,title,desc)=>`<div class="head"><p class="kick">${kick}</p><h1 class="t">${title}</h1><p class="d">${desc}</p><span class="demo" id="mode" hidden></span></div>`;
 async function showMode(){const c=await cfg();const m=$('#mode');if(m&&c&&c.test_mode){m.hidden=false;m.textContent=!c.whatsapp?'Test mode · OTP shows on screen · WhatsApp goes live when Crave’s number is connected':'Test mode · payments simulated until Razorpay is connected'}}
@@ -122,7 +136,7 @@ function mountPasses(){showMode();let EV=[];
       if(!(qty>=1&&qty<=10)){e2.textContent='1–10 tickets per order';return}if(!name){e2.textContent='Enter your name';return}
       if(need('#passes'))return;
       const b2=$('#tkb');b2.disabled=true;b2.textContent=ev.price?'Processing payment…':'Confirming…';
-      const j=await api('tickets',{event_id:ev.id,qty,name,email:$('#tke2').value.trim()});b2.disabled=false;s();
+      const j=await payApi('tickets',{event_id:ev.id,qty,name,email:$('#tke2').value.trim()});b2.disabled=false;s();
       if(!j.ok){e2.textContent=j.error;return}
       $('#evr').innerHTML=`<h3>Confirmed</h3><p class="sm">Hi ${esc(name)}, your ${qty} ${qty>1?'passes':'pass'} for ${esc(ev.title)} are confirmed.${ev.price&&CFG&&!CFG.payments?' (Test mode: no money was taken.)':''}</p>${ticket(j.order,`${fmtDate(j.order.event_date)} · ${qty} ${qty>1?'people':'person'}`)}<p class="sm" style="margin-top:12px;color:#cfe8d9">${waNote(j.whatsapp)}</p><a class="btn-o" href="#me" style="margin-top:12px">See it in My Crave</a>`;render()}};
 }
@@ -157,7 +171,7 @@ async function mountMe(){showMode();if(need('#me'))return;
     const tick=()=>{const t=$('#wqt');if(!t){clearInterval(wqTimer);return}t.textContent=left>0?`Valid for ${Math.floor(left/60)}:${pad(left%60)}`:'Expired. Tap “Pay with wallet QR” again';left--;if(left<-1)clearInterval(wqTimer)};tick();wqTimer=setInterval(tick,1000)};
   $('#wab').onclick=()=>{const w=$('#wq');w.innerHTML=`<form id="wa" novalidate style="margin-top:12px"><div class="chips">${[500,1000,2000,5000].map(a=>`<button type="button" class="chip" data-a="${a}">${inr(a)}</button>`).join('')}</div><input id="waa" type="number" min="100" max="50000" inputmode="numeric" placeholder="Amount" style="margin-top:10px"><p class="err" id="wae"></p><button class="btn-g" style="width:100%">Add money</button><p class="sm" style="margin-top:8px">${c.payments?'Pay securely with UPI, card or netbanking.':'Test mode: money is added without payment until Razorpay is connected.'}</p></form>`;
     $('#wa').onclick=e=>{const a=e.target.closest('[data-a]');if(a)$('#waa').value=a.dataset.a};
-    $('#wa').onsubmit=async e=>{e.preventDefault();const r=await api('wallet_topup',{amount:+$('#waa').value});if(!r.ok){$('#wae').textContent=r.error;return}window.OS.mount.me()}};
+    $('#wa').onsubmit=async e=>{e.preventDefault();const r=await payApi('wallet_topup',{amount:+$('#waa').value});if(!r.ok){$('#wae').textContent=r.error;return}window.OS.mount.me()}};
 }
 
 const O=window.OS||{routes:{},mount:{}};
@@ -166,5 +180,5 @@ Object.assign(O.mount,{login:mountLogin,me:mountMe,book:mountBook,passes:mountPa
 delete O.routes['crave-os'];delete O.mount['crave-os'];
 window.OS=O;
 window.CRAVE_SESSION=()=>SES;
-window.CRAVE_LIB={api,cfg,need,esc,inr,fmtDate,when,qr,ticket,head,showMode,foot,today,pad,OUT,$};
+window.CRAVE_LIB={api,payApi,cfg,need,esc,inr,fmtDate,when,qr,ticket,head,showMode,foot,today,pad,OUT,$};
 })();

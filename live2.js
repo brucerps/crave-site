@@ -2,7 +2,7 @@
    live Google reviews, policy pages, extra My Crave sections, and the rotating events globe on the home page. */
 (function(){
 const L=window.CRAVE_LIB;if(!L)return;
-const {api,cfg,need,esc,inr,fmtDate,when,qr,head,showMode,foot,today,$}=L;
+const {api,payApi,cfg,need,esc,inr,fmtDate,when,qr,head,showMode,foot,today,$}=L;
 const SES=()=>window.CRAVE_SESSION&&window.CRAVE_SESSION();
 const card=(code,secret,title,lines)=>`<div class="ticket"><div class="qr">${qr('CRAVE|'+code+'|'+secret)}</div><div><h4>${esc(title)}</h4><div class="code">${esc(code)}</div>${lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div></div>`;
 const waNote=s=>s==='sent'?'✓ Sent to WhatsApp from Crave’s number.':'✓ Done. The WhatsApp copy goes out once Crave’s WhatsApp number is connected.';
@@ -15,7 +15,7 @@ async function mountMembership(){showMode();const c=await catalog();if(!c.ok){$(
   $('#tiers').innerHTML=c.tiers.map(t=>`<div class="box tier${t.id==='gold'?' hi':''}"><p class="lbl" style="margin-top:0">${t.price?inr(t.price)+' / year':'Free'}</p><h3>${esc(t.name)}</h3><ul>${t.perks.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><button class="btn-g" data-tier="${t.id}" style="width:100%;margin-top:14px">${t.price?'Join '+esc(t.name):'Join free'}</button></div>`).join('');
   $('#tiers').onclick=async e=>{const b=e.target.closest('[data-tier]');if(!b)return;if(need('#membership'))return;
     const t=c.tiers.find(x=>x.id===b.dataset.tier);b.disabled=true;b.textContent=t.price?'Processing…':'Joining…';
-    const j=await api('buy_membership',{tier:t.id});b.disabled=false;b.textContent=t.price?'Join '+t.name:'Join free';
+    const j=await payApi('buy_membership',{tier:t.id});b.disabled=false;b.textContent=t.price?'Join '+t.name:'Join free';
     if(!j.ok){$('#mres').innerHTML=`<p class="err" style="margin-top:20px">${esc(j.error)}</p>`;return}
     $('#mres').innerHTML=`<div class="box" style="margin-top:20px"><h3>Welcome to Crave ${esc(t.name)}</h3>${card(j.membership.id,j.membership.secret,'Crave '+t.name,[`Member till ${fmtDate(j.membership.ends)}`,'Show this QR at the door.'])}<p class="sm" style="margin-top:12px;color:#cfe8d9">${waNote(j.whatsapp)}</p></div>`;
     $('#mres').scrollIntoView({behavior:'smooth'})};
@@ -34,7 +34,7 @@ async function mountVouchers(){showMode();const c=await catalog();if(!c.ok){$('#
     $('#vtr').querySelector('.chips').onclick=x=>{const ch=x.target.closest('[data-for]');if(!ch)return;gift=ch.dataset.for==='gift';$('#gf').hidden=!gift;$('#vtr').querySelectorAll('[data-for]').forEach(y=>y.setAttribute('aria-pressed',y===ch))};
     $('#vtr').scrollIntoView({behavior:'smooth',block:'start'});
     $('#vf').onsubmit=async x=>{x.preventDefault();if(need('#vouchers'))return;const btn=$('#vb');btn.disabled=true;
-      const j=await api('buy_voucher',{type_id:v.id,gift,gift_name:gift?$('#gn').value.trim():'',gift_phone:gift?$('#gp').value:'',gift_message:gift?$('#gm').value.trim():''});btn.disabled=false;
+      const j=await payApi('buy_voucher',{type_id:v.id,gift,gift_name:gift?$('#gn').value.trim():'',gift_phone:gift?$('#gp').value:'',gift_message:gift?$('#gm').value.trim():''});btn.disabled=false;
       if(!j.ok){$('#ve').textContent=j.error;return}
       const w=j.voucher;$('#vtr').innerHTML=`<h3>${w.is_gift?'Gift sent':'All yours'}</h3>${card(w.id,w.secret,v.title,[`Worth ${inr(w.value)} · valid till ${fmtDate(w.valid_until)}`,w.is_gift?`For ${w.owner_name}. It’s in their My Crave too.`:'Show this QR at Crave.'])}<p class="sm" style="margin-top:12px;color:#cfe8d9">${waNote(j.whatsapp)}${w.is_gift?' (to your friend)':''}</p><a class="btn-o" href="#me" style="margin-top:12px">My Crave</a>`}};
 }
