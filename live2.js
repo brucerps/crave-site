@@ -137,8 +137,8 @@ async function globe(){const cv=document.getElementById('gcv');if(!cv)return;con
     if(vz>0){for(let k=0;k<3;k++){const p=((t*.6+k/3)%1);ctx.strokeStyle=`rgba(236,211,155,${(1-p)*.9})`;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(vx,vy,4+p*28,0,7);ctx.stroke()}
       ctx.fillStyle='#ecd39b';ctx.beginPath();ctx.arc(vx,vy,4,0,7);ctx.fill();
       const fl=vx+170>W?-1:1;ctx.strokeStyle='rgba(236,211,155,.7)';ctx.beginPath();ctx.moveTo(vx,vy);ctx.lineTo(vx+46*fl,vy-46);ctx.lineTo(vx+120*fl,vy-46);ctx.stroke();
-      ctx.font='500 12px Inter,sans-serif';ctx.fillStyle='#ecd39b';ctx.textAlign=fl>0?'left':'right';ctx.fillText('THE CRAVE · VIZAG',vx+50*fl,vy-52);ctx.textAlign='left'}
-    if(ev.length){const n=ev.length;ctx.font=(W<640?'11px':'13px')+' Inter,sans-serif';
+      ctx.font='500 12px Montserrat,sans-serif';ctx.fillStyle='#ecd39b';ctx.textAlign=fl>0?'left':'right';ctx.fillText('THE CRAVE · VIZAG',vx+50*fl,vy-52);ctx.textAlign='left'}
+    if(ev.length){const n=ev.length;ctx.font=(W<640?'11px':'13px')+' Montserrat,sans-serif';
       const OX=Math.min(R*1.32,W/2-14);for(let i=0;i<n;i++){const a=t*.18+i*6.283/n,ox=Math.cos(a)*OX,oy=Math.sin(a)*R*.36,front=Math.sin(a)>0;const x=cx+ox,y=cy+oy+R*.08;
         ctx.globalAlpha=front?1:.35;ctx.fillStyle='#c9a65e';ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
         const mx=W<640?16:26;const label=ev[i].title.length>mx?ev[i].title.slice(0,mx-1)+'…':ev[i].title;ctx.fillStyle='#f1ebe0';const tw=ctx.measureText(label).width;const lx=x+8+tw>W-8?x-8-tw:x+8;ctx.fillText(label,lx,y+4);ctx.globalAlpha=1}
