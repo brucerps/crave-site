@@ -215,19 +215,22 @@ function loginView(){return `<div class="login">${WMK('wl')}<p class="kick">Staf
 <form id="lf" novalidate><input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="PIN" placeholder="••••••"><p class="err" id="le" role="alert"></p><button class="btn">Log in</button></form>
 <p class="sm" style="margin-top:28px"><a href="https://thecraverestobar.in/" style="color:var(--gold-l)">Back to the Crave website</a></p></div>`}
 
-const TABS=s=>{const t=[];const crave=s.outlet==='crave',boss=['owner','finance'].includes(s.role);
-  t.push(['door',crave?'Scan QR':'Scan offer']);
+const TABS=s=>{const crave=s.outlet==='crave',r=s.role;
+  /* Door staff at Crave: scan entry QRs, table orders, tonight's bookings, events */
+  if(r==='staff'&&crave)return [['door','Scan QR'],['orders','Table orders'],['tonight','Bookings'],['events','Events']];
+  /* Counter staff at partner restaurants: scan offers, give Crave points on bills */
+  if(r==='staff')return [['door','Scan offer'],['bill','Billing & points']];
+  /* Finance: money only */
+  if(r==='finance'){const t=[['bill','Billing & points']];if(crave)t.push(['wallet','Wallet']);t.push(['report','Finance'],['alerts','Alerts']);return t}
+  /* Owner and manager: everything */
+  const t=[['door',crave?'Scan QR':'Scan offer']];
   if(crave)t.push(['orders','Table orders']);
   t.push(['bill','Billing & points']);
-  if(crave)t.push(['wallet','Wallet']);
-  if(crave)t.push(['tonight','Bookings']);
-  if(crave)t.push(['events','Events']);
-  if(boss)t.push(['report','Finance']);
-  if(['owner','manager'].includes(s.role))t.push(['manage','Manage']);
-  if(s.role==='owner')t.push(['staff','Staff']);
-  if(['owner','manager'].includes(s.role))t.push(['qrs','Table QR codes']);
-  if(['owner','manager'].includes(s.role))t.push(['broadcast','WhatsApp broadcast']);
-  if(['owner','manager','finance'].includes(s.role))t.push(['alerts','Alerts']);
+  if(crave)t.push(['wallet','Wallet'],['tonight','Bookings'],['events','Events']);
+  if(r==='owner')t.push(['report','Finance']);
+  t.push(['manage','Manage']);
+  if(r==='owner')t.push(['staff','Staff']);
+  t.push(['qrs','Table QR codes'],['broadcast','WhatsApp broadcast'],['alerts','Alerts']);
   return t};
 let tab=null;
 function shell(){const t=TABS(S);if(!tab||!t.find(x=>x[0]===tab))tab=t[0][0];
