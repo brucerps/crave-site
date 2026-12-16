@@ -22,6 +22,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events
 @keyframes flick{0%{opacity:1}6%{opacity:.15}9%{opacity:1}14%{opacity:.25}17%,100%{opacity:1}}
 .shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{10%,90%{transform:translate(-50%,-50%) translate(-3px,1px)}20%,80%{transform:translate(-50%,-50%) translate(5px,-2px)}30%,50%,70%{transform:translate(-50%,-50%) translate(-8px,3px)}40%,60%{transform:translate(-50%,-50%) translate(8px,-3px)}}
+.card{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#ffe3a1;font:400 64px 'Pinyon Script',cursive;opacity:0;pointer-events:none;transition:opacity .4s}.card.on{opacity:1}.card small{font:600 12px Montserrat;letter-spacing:.3em;color:#cdbb92;margin-bottom:6px}
 .note{position:fixed;z-index:50;top:52px;left:0;right:0;text-align:center;font-size:12px;color:#cdbb92;letter-spacing:.06em;text-shadow:0 1px 6px #000}
 /* wordmark geometry (matches the sign): huge C, "The" sitting on the r, wine-glass v, RESTOBAR spread across */
 .wm .cr,.wmk .c{position:relative;display:flex;align-items:baseline;font-family:'Playfair Display',Georgia,serif;font-weight:500;line-height:1;letter-spacing:-.01em}
@@ -39,8 +40,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events
 .foot .wmk{font-size:42px;margin:0 auto 26px}
 </style></head><body>
 <div class="lbl" id="lbl">Opening animation previews</div><div class="note" id="note">Pick a concept below. Tap Replay to watch again.</div>
-<div class="stage" id="st"></div>
-<div class="bar"><button data-k="pour">1 · The Pour</button><button data-k="pop">2 · The Pop</button><button data-k="neon">3 · Lights On</button><button data-k="drop">4 · The Drop</button><button id="rp">Replay ↻</button></div>
+<div class="stage" id="st"></div><div class="card" id="card"><small id="cn"></small><span id="ct"></span></div>
+<div class="bar"><button data-k="pour">1 · The Pour</button><button data-k="pop">2 · The Pop</button><button data-k="neon">3 · Lights On</button><button data-k="drop">4 · The Drop</button><button id="all">▶ Play all 4</button><button id="rp">Replay ↻</button></div>
 <script>
 const WMK=id=>`<span class="wmk" role="img" aria-label="The Crave Restobar"><span class="c"><span class="C">C</span><span class="rr">r<b class="th">The</b></span>a<span class="g"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#${id})"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span>e</span><span class="r"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span></span>`;
 const MX=id=>`https://assets.mixkit.co/videos/${id}/${id}-720.mp4`;
@@ -104,5 +105,14 @@ const NOTES={pour:'Red wine pours · the logo forms · we dive through the glass
 function play(k){cur=k;clear();document.querySelectorAll('.bar [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));document.getElementById('lbl').textContent=NAMES[k];document.getElementById('note').textContent=NOTES[k];
   (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>S[k]())}
 document.querySelector('.bar').onclick=e=>{const b=e.target.closest('[data-k]');if(b)play(b.dataset.k)};document.getElementById('rp').onclick=()=>play(cur);
-play(new URLSearchParams(location.search).get('k')||'pour');
+
+const DUR={pour:6500,pop:6500,neon:7000,drop:6500},ORDER=['pour','pop','neon','drop'];let AT=[];
+const card=document.getElementById('card');
+function playAll(){AT.forEach(clearTimeout);AT=[];let t=0;
+ ORDER.forEach((k,i)=>{AT.push(setTimeout(()=>{clear();document.getElementById('cn').textContent='CONCEPT '+(i+1)+' OF 4';document.getElementById('ct').textContent=NAMES[k];card.classList.add('on')},t));
+  AT.push(setTimeout(()=>{card.classList.remove('on');play(k)},t+1600));t+=1600+DUR[k]});
+ AT.push(setTimeout(()=>{clear();document.getElementById('cn').textContent='WHICH ONE?';document.getElementById('ct').textContent='Pick 1, 2, 3 or 4';card.classList.add('on')},t))}
+document.getElementById('all').onclick=playAll;
+document.querySelector('.bar').addEventListener('click',e=>{if(e.target.closest('[data-k],#rp')){AT.forEach(clearTimeout);card.classList.remove('on')}},true);
+const Q=new URLSearchParams(location.search);if(Q.get('k'))play(Q.get('k'));else playAll();
 </script></body></html>
