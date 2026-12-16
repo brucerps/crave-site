@@ -44,7 +44,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 <div id="cur" aria-hidden="true"><svg class="fl" viewBox="0 0 40 86"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b8862c"/><stop offset=".45" stop-color="#f7dc8f"/><stop offset=".7" stop-color="#e8bf5c"/><stop offset="1" stop-color="#a87622"/></linearGradient><linearGradient id="cgl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".3" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient><clipPath id="cbowl"><path d="M11 5 C10.5 18 11 31 14 39 C16 44 24 44 26 39 C29 31 29.5 18 29 5 Z"/></clipPath></defs><g clip-path="url(#cbowl)"><rect x="0" y="15" width="40" height="40" fill="url(#cg)"/><rect x="0" y="14" width="40" height="2.2" fill="#fff6d6" opacity=".9"/><circle class="bb" cx="18" cy="38" r="1"/><circle class="bb" cx="22" cy="40" r=".8"/><circle class="bb" cx="20" cy="36" r=".7"/></g><path d="M11 5 C10.5 18 11 31 14 39 C16 44 24 44 26 39 C29 31 29.5 18 29 5 Z" fill="url(#cgl)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1"/><path d="M13.2 8 C13 18 13.4 28 15.2 35" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"/><path d="M20 43 V72" stroke="#f4ecdc" stroke-width="1.8"/><path d="M20 43 V72" stroke="#fff" stroke-opacity=".6" stroke-width=".6" transform="translate(-.4 0)"/><ellipse cx="20" cy="74" rx="10" ry="2.6" fill="rgba(255,255,255,.18)" stroke="#f4ecdc" stroke-width="1.2"/></svg></div>
 
 <style>
-.intro{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.74);-webkit-backdrop-filter:blur(22px) saturate(.85);backdrop-filter:blur(22px) saturate(.85);display:grid;place-items:center;overflow:hidden;transition:opacity 1.3s cubic-bezier(.4,0,.2,1),visibility 1.4s,-webkit-backdrop-filter 1.3s,backdrop-filter 1.3s}
+.intro{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.74);-webkit-backdrop-filter:blur(22px) saturate(.85);backdrop-filter:blur(22px) saturate(.85);display:grid;place-items:center;overflow:hidden;transition:opacity .8s cubic-bezier(.4,0,.2,1),visibility .9s,-webkit-backdrop-filter .8s,backdrop-filter .8s}
 .intro::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.75) 100%);pointer-events:none}
 .intro::after{content:"";position:absolute;inset:-50%;opacity:.07;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(6) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}}
@@ -63,8 +63,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 .intro .tag::before{content:"";display:block;width:0;height:1px;margin:0 auto 18px;background:linear-gradient(90deg,transparent,#c9a65e,transparent);transition:width 1.6s cubic-bezier(.4,0,.2,1) 3.1s}
 .intro.go .tag::before{width:min(260px,50vw)}
 .intro.go .tag{opacity:1;transform:none}
-.intro .skip{position:absolute;bottom:26px;right:26px;background:none;border:1px solid rgba(244,236,220,.35);color:#e9dcc0;font:12px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:8px 14px;border-radius:30px;cursor:pointer}
-.intro.quick .skip,.intro.quick .tag{display:none}
+.intro.quick .tag{display:none}
 .intro.quick .wm .cr>span,.intro.quick .wm .the,.intro.quick .intro.quick .intro.quick .wm{animation:rise .9s ease both}
 @keyframes lt{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
 @keyframes gl{0%{opacity:1;background-position:-150% 0}100%{opacity:1;background-position:150% 0}}
@@ -72,7 +71,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 html.cc,html.cc body,html.cc a,html.cc button,html.cc label,html.cc select,html.cc summary,html.cc [role=button]{cursor:none}
 html.cc input,html.cc textarea{cursor:text}
 #cur{position:fixed;left:0;top:0;z-index:9999;width:24px;height:52px;pointer-events:none;opacity:0;transition:opacity .25s;will-change:transform}
-#cur.on{opacity:1}#cur.off{opacity:0}
+#cur.on{opacity:1}#cur.off,#cur:not(.on){opacity:0!important}@media (hover:none){#cur{display:none}}
 #cur .fl{width:100%;height:100%;transform-origin:50% 8%;transition:transform .35s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
 #cur.h .fl{transform:rotate(-24deg) scale(1.12)}
 #cur .bb{animation:bub 1.6s linear infinite}#cur .bb:nth-of-type(2){animation-delay:.5s}#cur .bb:nth-of-type(3){animation-delay:1s}
@@ -125,7 +124,7 @@ html.cc input,html.cc textarea{cursor:text}
 </style>
 <div class="intro" id="intro" aria-hidden="true">
 <div class="wm"><div class="cr"><span class="C" style="--t:.9s">C</span><span class="rr" style="--t:1.05s">r<b class="the">The</b></span><span style="--t:1.2s">a</span><span class="vg" style="--t:1.35s"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="vbowl"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#vbowl)"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span><span style="--t:1.5s">e</span></div><span class="rb"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span><div class="glint"></div></div>
-<p class="tag">Good food. Great drinks. Endless vibes.</p><button class="skip" id="iskip" type="button">Skip</button></div>
+<p class="tag">Good food. Great drinks. Endless vibes.</p></div>
 <div class="topfade" id="topfade"></div><a class="brand" id="brand" href="#home" aria-label="The Crave Restobar, back to top"></a>
 <a class="hdr-book" href="#book">Book a table</a>
 <button class="burger" id="burger" aria-label="Open menu"><i></i></button>
@@ -451,15 +450,14 @@ const intro=$('#intro');
   const fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load("500 100px 'Playfair Display'"),document.fonts.load('500 20px Montserrat')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
   const heroPlay=()=>{const v=document.querySelector('main video');if(v){try{v.play()}catch(e){}}};
   const finish=(dive)=>{if(!live)return;live=false;clearTimeout(timer);intro.classList.add(dive?'dive':'gone')};
-  /* full = every load and refresh (about 6 s); fast = every page change (about 2.7 s) */
-  const play=fast=>{const id=++run;clearTimeout(timer);live=true;speed=fast?2.3:1;
+  /* opening = every load and refresh (3 s); page change = 1.5 s */
+  const play=fast=>{const id=++run;clearTimeout(timer);live=true;speed=fast?4:2;
     intro.classList.remove('go','gone','dive','quick');void intro.offsetWidth;heroPlay();
     if(reduce){intro.classList.add('quick');timer=setTimeout(()=>finish(false),1200);return}
     fonts.then(()=>{if(id!==run)return;requestAnimationFrame(()=>{intro.classList.add('go');
       requestAnimationFrame(()=>{intro.getAnimations({subtree:true}).forEach(a=>{try{a.playbackRate=speed}catch(e){}})})})});
-    timer=setTimeout(()=>finish(true),fast?2700:6000)};
+    timer=setTimeout(()=>finish(true),fast?1500:3000)};
   intro.addEventListener('click',()=>finish(false));
-  $('#iskip').onclick=e=>{e.stopPropagation();finish(false)};
   play(false);
   let last=location.hash||'#home';
   addEventListener('hashchange',()=>{const h=location.hash||'#home';if(h===last)return;last=h;play(true)});

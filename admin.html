@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Crave Admin</title>
+<title>Crave Staff Portal</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <style>
 :root{--gold:#c9a65e;--gold-l:#e2c88f;--ink:#f1ebe0;--mute:#a99f8e;--line:#2e271d;--ok:#8fd0a8;--bad:#e88c74}
 *{box-sizing:border-box}
-html,body{margin:0;background:#000;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:Gloock,serif;font-weight:400;text-transform:uppercase;margin:0;color:#ecd39b;letter-spacing:.01em}
+html,body{margin:0;background:#000;color:var(--ink);font:15px/1.5 Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Playfair Display',serif;font-weight:400;text-transform:uppercase;margin:0;color:#ecd39b;letter-spacing:.01em}
 button,input,select{font:inherit}
 .top{position:sticky;top:0;z-index:5;background:#000;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);padding-top:max(10px,env(safe-area-inset-top))}
 .top img{height:40px}
@@ -41,11 +41,11 @@ input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}
 .cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute);font-size:14px}
 .res{padding:20px;margin-top:14px;border:2px solid}
 .res.ok{border-color:var(--ok);background:#0c1a12}.res.bad{border-color:var(--bad);background:#1d0e0a}
-.res .big{font-family:Gloock,serif;font-size:30px;text-transform:uppercase;line-height:1.1}
+.res .big{font-family:'Playfair Display',serif;font-size:30px;text-transform:uppercase;line-height:1.1}
 .res.ok .big{color:var(--ok)}.res.bad .big{color:var(--bad)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:10px;font-size:15px}.kv span{color:var(--mute)}
 .warn{color:var(--gold-l);margin-top:8px;font-size:14px}
-.num{font-family:Gloock,serif;font-size:34px;color:#ecd39b;line-height:1.1}
+.num{font-family:'Playfair Display',serif;font-size:34px;color:#ecd39b;line-height:1.1}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpis .card{margin:0}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -62,25 +62,114 @@ td.r,th.r{text-align:right}
 .chip{min-height:44px;padding:0 14px;border:1px solid #3d342a;background:none;color:var(--ink);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--gold);color:#0b0a09;border-color:var(--gold)}
 .ord{border:1px solid var(--line);padding:14px;margin-bottom:12px}.ord.s-new{border-color:var(--gold);background:#130f08}.ord.s-served,.ord.s-cancelled{opacity:.55}
-.ord .oh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ord .oh b{font-family:Gloock,serif;font-weight:400;font-size:22px;color:#ecd39b}.ord .oh span{color:var(--mute);font-size:13px}.ord .oh .pill{margin-left:auto}
+.ord .oh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ord .oh b{font-family:'Playfair Display',serif;font-weight:400;font-size:22px;color:#ecd39b}.ord .oh span{color:var(--mute);font-size:13px}.ord .oh .pill{margin-left:auto}
 .ord ul{margin:10px 0;padding-left:18px;font-size:16px;line-height:1.6}.ord .oa{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ord .oa b{margin-right:auto;font-size:18px}.ord .oa .btn{width:auto;margin:0;min-height:46px}
 .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:14px}
-.qcard{background:#fff;color:#111;padding:14px;text-align:center;display:grid;gap:4px}.qcard img{width:100%;aspect-ratio:1}.qcard b{font-family:Gloock,serif;font-weight:400;font-size:22px;text-transform:uppercase}.qcard span{font-size:12px}
+.qcard{background:#fff;color:#111;padding:14px;text-align:center;display:grid;gap:4px}.qcard img{width:100%;aspect-ratio:1}.qcard b{font-family:'Playfair Display',serif;font-weight:400;font-size:22px;text-transform:uppercase}.qcard span{font-size:12px}
 @media print{.top,nav.tabs,.test,.card>div>.btn,.card>.sm,.card h2{display:none!important}body,main,.card{background:#fff!important;border:0!important;padding:0!important}.qgrid{grid-template-columns:repeat(3,1fr)}.qcard{break-inside:avoid;border:1px solid #ccc}}
 @media(max-width:640px){nav.tabs{flex-wrap:wrap;gap:6px}nav.tabs button{min-height:40px;padding:0 12px;font-size:14px;flex:1 1 auto}.top h1{display:none}.top img{height:34px}.top .who{font-size:11px}.top button{min-height:36px;padding:0 10px}main{padding-top:14px}.card{padding:14px}}
 .chk{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);margin:14px 0 4px}.chk input{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
-textarea{width:100%;color:var(--ink);background:#000;border:1px solid #3d342a;padding:12px 14px;font:15px Inter,sans-serif}
+textarea{width:100%;color:var(--ink);background:#000;border:1px solid #3d342a;padding:12px 14px;font:15px Montserrat,sans-serif}
 @media print{.ord,.oa,#tpr,#tcsv{display:none!important}table{color:#000}th,td{border-color:#ccc}}
 .test{display:none;background:#2a2012;color:var(--gold-l);font-size:12px;padding:6px max(4vw,14px);border-bottom:1px solid #4a3c22}
-.pbar{height:6px;background:#221d16;margin:10px 0}.pbar i{display:block;height:100%;background:#c9a65e;transition:width .3s}.box{border:1px solid #3d342a;padding:14px;background:#0b0a09}</style>
+.pbar{height:6px;background:#221d16;margin:10px 0}.pbar i{display:block;height:100%;background:#c9a65e;transition:width .3s}.box{border:1px solid #3d342a;padding:14px;background:#0b0a09}
+/* ---- brand (shared with the website) ---- */
+.kick{font-family:"Pinyon Script",cursive;font-size:30px;line-height:1;color:#ffe3a1;margin:0 0 4px;font-weight:400}
+.top{gap:16px;background:linear-gradient(180deg,#000,#070605)}
+.top .wmk{font-size:20px}.top .ttl{font:400 26px/1 "Pinyon Script",cursive;color:#ffe3a1;margin-left:6px}
+.login{text-align:center}.login .wmk{font-size:54px;margin:0 auto 18px}
+#pane{animation:paneIn .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes paneIn{from{opacity:0;transform:translateY(10px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+nav.tabs button{font:500 12px Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-radius:30px;transition:background .25s,color .25s,border-color .25s}
+nav.tabs button[aria-selected=true]{background:linear-gradient(180deg,#f3d58a,#d3a74a);border-color:#d3a74a}
+.btn{border-radius:40px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;font-size:13px;background:linear-gradient(180deg,#f3d58a,#d3a74a)!important;color:#0b0907!important;border:0!important}
+.evr{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.evr .dt{text-align:center;line-height:1}.evr .dt b{display:block;font:400 34px/1 'Playfair Display',serif;color:#ffe3a1}.evr .dt i{font:500 11px Montserrat,sans-serif;font-style:normal;letter-spacing:.22em;color:#cdbb92}
+.evr h3{font-size:20px;text-transform:none;color:var(--ink)}.evr .meta{font-size:13px;color:var(--mute)}
+.evr .sold{min-width:150px;text-align:right;font-size:13px}.evr .bar{height:5px;background:#221d16;margin-top:6px;border-radius:4px;overflow:hidden}.evr .bar i{display:block;height:100%;background:linear-gradient(90deg,#d3a74a,#f3d58a)}
+@media(max-width:600px){.evr{grid-template-columns:52px 1fr}.evr .sold{grid-column:1/-1;text-align:left}}
+.intro{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.74);-webkit-backdrop-filter:blur(22px) saturate(.85);backdrop-filter:blur(22px) saturate(.85);display:grid;place-items:center;overflow:hidden;transition:opacity .8s cubic-bezier(.4,0,.2,1),visibility .9s,-webkit-backdrop-filter .8s,backdrop-filter .8s}
+.intro::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.75) 100%);pointer-events:none}
+.intro::after{content:"";position:absolute;inset:-50%;opacity:.07;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}}
+.intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+.intro.dive{opacity:0;visibility:hidden;pointer-events:none;-webkit-backdrop-filter:blur(0) saturate(1);backdrop-filter:blur(0) saturate(1)}
+.intro .wm{transition:transform 1.4s cubic-bezier(.4,0,.2,1),opacity 1s}.intro.dive .wm{transform:scale(.94);opacity:0}
+.wm{position:relative;display:inline-flex;flex-direction:column;color:#f4ecdc;user-select:none;font-size:clamp(56px,13vw,104px)}
+.wm .cr>span{opacity:0;filter:blur(14px)}
+.wm .the{opacity:0;transition:opacity .9s ease 1.9s}.intro.go .wm .the{opacity:.95}
+.wm .rb{opacity:0;letter-spacing:.6em;transition:opacity 1.2s ease 2.4s,letter-spacing 1.6s cubic-bezier(.2,.7,.2,1) 2.4s}.intro.go .wm .rb{opacity:.92;letter-spacing:0}
+.intro.go .wm .cr>span{animation:lt 1s cubic-bezier(.2,.7,.2,1) var(--t) forwards}
+.intro.go .intro.go .intro.go .wm .glint{position:absolute;inset:-10% -5%;background:linear-gradient(105deg,transparent 40%,rgba(255,246,220,.55) 50%,transparent 60%) -150% 0/220% 100% no-repeat;mix-blend-mode:overlay;opacity:0;pointer-events:none}
+.wm .glint{display:none}
+.intro.go @keyframes glow{50%{text-shadow:0 0 18px rgba(255,236,200,.55)}}
+.intro .tag{position:absolute;left:0;right:0;bottom:15%;text-align:center;font:italic 400 clamp(17px,2.3vw,24px)/1.4 'Playfair Display',serif;color:#e7d7b4;letter-spacing:.02em;opacity:0;transform:translateY(10px);transition:opacity 1.4s ease 3.4s,transform 1.4s ease 3.4s}
+.intro .tag::before{content:"";display:block;width:0;height:1px;margin:0 auto 18px;background:linear-gradient(90deg,transparent,#c9a65e,transparent);transition:width 1.6s cubic-bezier(.4,0,.2,1) 3.1s}
+.intro.go .tag::before{width:min(260px,50vw)}
+.intro.go .tag{opacity:1;transform:none}
+.intro.quick .tag{display:none}
+.intro.quick .wm .cr>span,.intro.quick .wm .the,.intro.quick .intro.quick .intro.quick .wm{animation:rise .9s ease both}
+@keyframes lt{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
+@keyframes gl{0%{opacity:1;background-position:-150% 0}100%{opacity:1;background-position:150% 0}}
+
+/* champagne cursor (mouse only, drawn as a crystal flute that follows the pointer) */
+html.cc,html.cc body,html.cc a,html.cc button,html.cc label,html.cc select,html.cc summary,html.cc [role=button]{cursor:none}
+html.cc input,html.cc textarea{cursor:text}
+#cur{position:fixed;left:0;top:0;z-index:9999;width:24px;height:52px;pointer-events:none;opacity:0;transition:opacity .25s;will-change:transform}
+#cur.on{opacity:1}#cur.off,#cur:not(.on){opacity:0!important}@media (hover:none){#cur{display:none}}
+#cur .fl{width:100%;height:100%;transform-origin:50% 8%;transition:transform .35s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+#cur.h .fl{transform:rotate(-24deg) scale(1.12)}
+#cur .bb{animation:bub 1.6s linear infinite}#cur .bb:nth-of-type(2){animation-delay:.5s}#cur .bb:nth-of-type(3){animation-delay:1s}
+@keyframes bub{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
+#cur.down .fl{transform:rotate(-24deg) scale(.95)}
+/* wordmark geometry (matches the sign): huge C, "The" sitting on the r, wine-glass v, RESTOBAR spread across */
+.wm .cr,.wmk .c{position:relative;display:flex;align-items:baseline;font-family:'Playfair Display',Georgia,serif;font-weight:500;line-height:1;letter-spacing:-.01em}
+.wm .cr .C,.wmk .C{font-size:1.5em;line-height:.8;margin-right:-.03em}
+.wm .cr .rr,.wmk .rr{position:relative}
+.wm .the,.wmk .th{position:absolute;left:.08em;bottom:1.72em;font:500 .38em/1 'Playfair Display',Georgia,serif;white-space:nowrap;letter-spacing:0}
+.wm .vg,.wmk .g{display:inline-block;width:.6em;height:.53em;margin:0 -.01em 0 -.005em;transform:translateY(.012em)}
+.wm .vg svg,.wmk .g svg{width:100%;height:100%;overflow:visible}
+.wm .rb,.wmk .r{display:flex;justify-content:space-between;margin:.7em .1em 0 2.1em;font:500 .2em/1 Montserrat,sans-serif}
+.wm .rb i,.wmk .r i{font-style:normal}
+.wmk{display:inline-flex;flex-direction:column;align-items:stretch;color:#f4ecdc;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.7)}
+.brand .wmk{font-size:22px;margin-top:6px}
+.hero .in .wmk{font-size:clamp(52px,7vw,96px);margin-top:4vh}
+.hero .in p{font:italic 400 clamp(18px,2vw,24px)/1.4 'Playfair Display',serif;color:#eadcbd;letter-spacing:.01em;margin-top:22px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+.foot .wmk{font-size:42px;margin:0 auto 26px}
+@keyframes lt{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
+@keyframes rise{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+</style>
 </head>
 <body>
+<div id="cur" aria-hidden="true"><svg class="fl" viewBox="0 0 40 86"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b8862c"/><stop offset=".45" stop-color="#f7dc8f"/><stop offset=".7" stop-color="#e8bf5c"/><stop offset="1" stop-color="#a87622"/></linearGradient><linearGradient id="cgl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".3" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient><clipPath id="cbowl"><path d="M11 5 C10.5 18 11 31 14 39 C16 44 24 44 26 39 C29 31 29.5 18 29 5 Z"/></clipPath></defs><g clip-path="url(#cbowl)"><rect x="0" y="15" width="40" height="40" fill="url(#cg)"/><rect x="0" y="14" width="40" height="2.2" fill="#fff6d6" opacity=".9"/><circle class="bb" cx="18" cy="38" r="1"/><circle class="bb" cx="22" cy="40" r=".8"/><circle class="bb" cx="20" cy="36" r=".7"/></g><path d="M11 5 C10.5 18 11 31 14 39 C16 44 24 44 26 39 C29 31 29.5 18 29 5 Z" fill="url(#cgl)" stroke="#fff" stroke-opacity=".85" stroke-width="1.1"/><path d="M13.2 8 C13 18 13.4 28 15.2 35" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"/><path d="M20 43 V72" stroke="#f4ecdc" stroke-width="1.8"/><path d="M20 43 V72" stroke="#fff" stroke-opacity=".6" stroke-width=".6" transform="translate(-.4 0)"/><ellipse cx="20" cy="74" rx="10" ry="2.6" fill="rgba(255,255,255,.18)" stroke="#f4ecdc" stroke-width="1.2"/></svg></div>
+<div class="intro" id="intro" aria-hidden="true">
+<div class="wm"><div class="cr"><span class="C" style="--t:.9s">C</span><span class="rr" style="--t:1.05s">r<b class="the">The</b></span><span style="--t:1.2s">a</span><span class="vg" style="--t:1.35s"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="vbowl"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#vbowl)"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span><span style="--t:1.5s">e</span></div><span class="rb"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span><div class="glint"></div></div>
+<p class="tag">Good food. Great drinks. Endless vibes.</p></div>
+
 <div id="app"></div>
 <script src="jsqr.js" defer></script>
 <script>
 (function(){
 const API='https://rcnvbrpoheefipuaxlmx.supabase.co/functions/v1/crave-api';
 const $=s=>document.querySelector(s);
+const WMK=id=>`<span class="wmk" role="img" aria-label="The Crave Restobar"><span class="c"><span class="C">C</span><span class="rr">r<b class="th">The</b></span>a<span class="g"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#${id})"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span>e</span><span class="r"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span></span>`;
+(function(){if(!matchMedia('(pointer:fine)').matches)return;const c=document.getElementById('cur');if(!c)return;
+  document.documentElement.classList.add('cc');c.querySelectorAll('.bb').forEach(b=>b.setAttribute('fill','#fff8e0'));
+  let x=-100,y=-100,tx=-100,ty=-100,raf=0;const HX=12,HY=2;
+  const loop=()=>{x+=(tx-x)*.35;y+=(ty-y)*.35;c.style.transform=`translate(${x-HX}px,${y-HY}px)`;raf=Math.abs(tx-x)+Math.abs(ty-y)>.3?requestAnimationFrame(loop):0};
+  addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY;c.classList.add('on');const el=e.target.closest&&e.target.closest('input,textarea,[contenteditable]');c.classList.toggle('off',!!el);
+    c.classList.toggle('h',!!(e.target.closest&&e.target.closest('a,button,[role=button],label,select,summary,.tbl')));if(!raf)raf=requestAnimationFrame(loop)},{passive:true});
+  document.addEventListener('mouseleave',()=>c.classList.remove('on'));addEventListener('mousedown',()=>c.classList.add('down'));addEventListener('mouseup',()=>c.classList.remove('down'));
+})();
+/* opening animation, same as the website: 3 s on open, 1.5 s after login */
+const intro=document.getElementById('intro');let introT=0;
+function playIntro(fast){if(!intro)return;clearTimeout(introT);intro.classList.remove('go','gone','dive','quick');void intro.offsetWidth;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){intro.classList.add('quick');introT=setTimeout(()=>intro.classList.add('gone'),900);return}
+  const sp=fast?4:2;const f=document.fonts&&document.fonts.load?Promise.race([document.fonts.load("500 100px 'Playfair Display'"),new Promise(r=>setTimeout(r,1200))]):Promise.resolve();
+  f.then(()=>requestAnimationFrame(()=>{intro.classList.add('go');requestAnimationFrame(()=>intro.getAnimations({subtree:true}).forEach(a=>{try{a.playbackRate=sp}catch(e){}}))}));
+  introT=setTimeout(()=>intro.classList.add('dive'),fast?1500:3000)}
+intro&&intro.addEventListener('click',()=>{clearTimeout(introT);intro.classList.add('gone')});
+playIntro(false);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const pad=n=>String(n).padStart(2,'0');
@@ -122,9 +211,9 @@ async function startCam(box,onCode){
 }
 
 /* ---------- screens ---------- */
-function loginView(){return `<div class="login"><img src="img/logo.webp" alt="The Crave Restobar"><h1 style="font-size:28px;margin:18px 0 6px">Staff login</h1><p class="sm">Crave, Restaurant A and Restaurant B staff. Enter your 6-digit PIN.</p>
+function loginView(){return `<div class="login">${WMK('wl')}<p class="kick">Staff portal</p><h1 style="font-size:28px;margin:4px 0 6px">Welcome back</h1><p class="sm">Crave, Restaurant A and Restaurant B staff. Enter your 6-digit PIN.</p>
 <form id="lf" novalidate><input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="PIN" placeholder="••••••"><p class="err" id="le" role="alert"></p><button class="btn">Log in</button></form>
-<p class="sm" style="margin-top:28px"><a href="./" style="color:var(--gold-l)">Back to the Crave website</a></p></div>`}
+<p class="sm" style="margin-top:28px"><a href="https://thecraverestobar.in/" style="color:var(--gold-l)">Back to the Crave website</a></p></div>`}
 
 const TABS=s=>{const t=[];const crave=s.outlet==='crave',boss=['owner','finance'].includes(s.role);
   t.push(['door',crave?'Scan QR':'Scan offer']);
@@ -132,6 +221,7 @@ const TABS=s=>{const t=[];const crave=s.outlet==='crave',boss=['owner','finance'
   t.push(['bill','Billing & points']);
   if(crave)t.push(['wallet','Wallet']);
   if(crave)t.push(['tonight','Bookings']);
+  if(crave)t.push(['events','Events']);
   if(boss)t.push(['report','Finance']);
   if(['owner','manager'].includes(s.role))t.push(['manage','Manage']);
   if(s.role==='owner')t.push(['staff','Staff']);
@@ -141,11 +231,12 @@ const TABS=s=>{const t=[];const crave=s.outlet==='crave',boss=['owner','finance'
   return t};
 let tab=null;
 function shell(){const t=TABS(S);if(!tab||!t.find(x=>x[0]===tab))tab=t[0][0];
-  return `<header class="top"><img src="img/logo.webp" alt="Crave"><h1 style="font-size:18px">Admin</h1><div class="who"><b>${esc(S.name)}</b>${esc(S.outlet_name||OUT[S.outlet])} · ${esc(S.role)}</div><button id="lo">Log out</button></header>
+  return `<header class="top">${WMK('wt')}<span class="ttl">Staff portal</span><div class="who"><b>${esc(S.name)}</b>${esc(S.outlet_name||OUT[S.outlet])} · ${esc(S.role)}</div><button id="lo">Log out</button></header>
   <div class="test" id="test"></div>
   <nav class="tabs" role="tablist">${t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</nav><main id="pane"></main>`}
 
 const V={
+  events:()=>`<div class="card"><p class="kick">What's on</p><h2>Events on the website</h2><p class="sm">Exactly what guests see on thecraverestobar.in, with live ticket sales. To add or change an event, use Manage → Events.</p><div id="evlist"><p class="sm">Loading…</p></div></div>`,
 door:()=>`<div class="card"><h2>${S.outlet==='crave'?'Scan QR':'Scan offer'}</h2><p class="sm">${S.outlet==='crave'?'Table bookings, event tickets, cover charges, vouchers, gift cards, member cards and partner offers. Each QR works once and must match its code.':'Scan the guest’s partner-offer QR from My Crave. Each offer works once.'}</p>
   <div class="cam" id="cam"><div class="msg"><button class="btn" id="scan" style="width:auto">Start scanning</button></div></div>
   <form id="mf" novalidate><label for="mc">Or type the booking / ticket code</label><input id="mc" autocapitalize="characters" placeholder="TB-, PS-, CV-, OF- or CM- code" maxlength="60"><button class="btn o">Check in</button></form>
@@ -187,6 +278,10 @@ report:()=>`<div class="card"><h2>Finance</h2><div class="row"><div><label for="
 
 function card(ok,title,rows,warn){return `<div class="res ${ok?'ok':'bad'}" role="status"><div class="big">${esc(title)}</div>${rows?`<div class="kv">${rows.map(([k,v])=>`<span>${esc(k)}</span><b>${esc(v)}</b>`).join('')}</div>`:''}${warn?`<div class="warn">${esc(warn)}</div>`:''}</div>`}
 const M={
+  async events(){const j=await api('events',{});const el=$('#evlist');if(!j.ok){el.innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
+    if(!j.events.length){el.innerHTML='<p class="sm">No upcoming events. Add one in Manage → Events and it appears on the website straight away.</p>';return}
+    el.innerHTML=j.events.map(e=>{const sold=Math.max(0,e.capacity-e.left),pc=e.capacity?Math.round(sold/e.capacity*100):0,d=new Date(e.event_date+'T00:00:00');
+      return `<div class="evr"><div class="dt"><b>${d.getDate()}</b><i>${d.toLocaleDateString('en-IN',{month:'short'}).toUpperCase()}</i></div><div><h3>${esc(e.title)}</h3><div class="meta">${fmtDate(e.event_date)}${e.starts?' · '+esc(e.starts):''} · ${e.price?inr(e.price)+' per ticket':'Free entry'}</div></div><div class="sold"><b>${sold}</b> of ${e.capacity} sold · ${e.left} left<div class="bar"><i style="width:${pc}%"></i></div></div></div>`}).join('')},
 door(){const go=async p=>{$('#dr').innerHTML='<p class="sm">Checking…</p>';const j=await api('scan',{payload:p});const o=j.order;let html;
     if(j.ok&&j.type==='voucher'){html=card(true,'✓ '+j.title,[['Guest',j.name||'—'],['Balance',inr(j.remaining)+' of '+inr(j.value)],['Valid till',fmtDate(j.valid_until)]],j.kind==='cover'?'Cover charge paid. The balance is redeemable on food & drinks.':null)+`<form id="vuf" novalidate class="card" style="margin-top:10px"><label for="vua">Use on this bill (₹)</label><input id="vua" inputmode="numeric" value="${j.remaining}"><p class="err" id="vue"></p><button class="btn">Use voucher</button></form>`;window.__vp=p}
     else if(j.ok&&j.type==='offer')html=card(true,'✓ '+j.title,[['Offer',j.detail],['Terms',j.terms||'—']]);
@@ -343,7 +438,7 @@ function draw(){const app=$('#app');
   if(!S){app.innerHTML=loginView();$('#pin').focus();
     $('#lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;const j=await api('staff_login',{pin:$('#pin').value});b.disabled=false;
       if(!j.ok){$('#le').textContent=j.error;$('#pin').value='';return}
-      S={token:j.token,...j.staff};try{sessionStorage.setItem('crave-staff',JSON.stringify(S))}catch(x){}draw()};return}
+      S={token:j.token,...j.staff};try{sessionStorage.setItem('crave-staff',JSON.stringify(S))}catch(x){}playIntro(true);draw()};return}
   app.innerHTML=shell();$('#lo').onclick=logout;
   document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openTab(b.dataset.tab)};
   openTab(tab);badge();
