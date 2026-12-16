@@ -430,37 +430,37 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 })();
 const intro=$('#intro');
 (function(){
-  let done=false;
-  const restartHero=()=>{const v=document.querySelector('main video');if(v){try{v.currentTime=0;v.play()}catch(e){}}};
-  const finish=(dive)=>{if(done)return;done=true;intro.classList.add(dive?'dive':'gone');restartHero()};
-  const home=!location.hash||location.hash==='#home';
-  let seen=false;try{seen=sessionStorage.getItem('crave-intro')==='1';sessionStorage.setItem('crave-intro','1')}catch(e){}
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  intro.addEventListener('click',()=>finish(false));
-  if(!home||seen||reduce){intro.classList.add('quick');setTimeout(()=>finish(false),home?1300:600);return}
-  /* starry night: twinkling stars, drifting gold glitter, shooting stars, champagne bubbles */
   const cv=$('#icv'),cx=cv.getContext('2d');let W,H,D=Math.min(2,devicePixelRatio||1);
   const fit=()=>{W=cv.width=innerWidth*D;H=cv.height=innerHeight*D};fit();addEventListener('resize',fit);
   const R=Math.random;
   const stars=Array.from({length:Math.round(innerWidth*innerHeight/2600)},()=>({x:R(),y:R(),r:R()*1.1+.25,p:R()*6.3,s:R()*1.6+.6}));
   const dust=Array.from({length:70},()=>({x:R(),y:R(),r:R()*2.2+.6,vx:(R()-.5)*.012,vy:-(R()*.02+.006),p:R()*6.3}));
-  const bub=Array.from({length:26},()=>({x:.38+R()*.24,y:1.05+R()*.4,r:R()*2+1,v:R()*.08+.05,w:R()*6.3}));
-  const shoot=[{t:.9,x:.15,y:.12,a:.42},{t:2.6,x:.62,y:.08,a:.55},{t:4.1,x:.3,y:.2,a:.4}];
-  const t0=performance.now();
-  (function frame(now){if(done){return}const t=(now-t0)/1000;cx.clearRect(0,0,W,H);
-    const fade=Math.min(1,t/1.2);
+  let bub=[],shoot=[],live=false,timer=0,run=0,speed=1;
+  const fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('400 100px Gloock'),document.fonts.load('500 20px Montserrat')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
+  const frame=(t0,id)=>now=>{if(!live||id!==run)return;const t=(now-t0)/1000*speed;cx.clearRect(0,0,W,H);const fade=Math.min(1,t/1.2);
     for(const s of stars){const a=(.35+.65*Math.abs(Math.sin(s.p+t*s.s)))*fade;cx.fillStyle=`rgba(255,250,235,${a})`;cx.beginPath();cx.arc(s.x*W,s.y*H,s.r*D,0,6.3);cx.fill()}
-    for(const g of dust){g.x+=g.vx/60;g.y+=g.vy/60;if(g.y<-.05){g.y=1.05;g.x=R()}const a=(.25+.5*Math.abs(Math.sin(g.p+t*1.3)))*fade;
-      const x=g.x*W,y=g.y*H,r=g.r*D*3;const gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,214,140,${a})`);gr.addColorStop(1,'rgba(255,214,140,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(x,y,r,0,6.3);cx.fill()}
-    for(const s of shoot){const k=(t-s.t)/.9;if(k<0||k>1)continue;const L=.22*Math.min(W,H)*1.6,x=(s.x+k*.35)*W,y=(s.y+k*.35*s.a)*H,ang=Math.atan2(s.a,1);
-      const g2=cx.createLinearGradient(x,y,x-Math.cos(ang)*L,y-Math.sin(ang)*L);g2.addColorStop(0,`rgba(255,255,255,${1-k})`);g2.addColorStop(1,'rgba(255,255,255,0)');
-      cx.strokeStyle=g2;cx.lineWidth=1.6*D;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-Math.cos(ang)*L,y-Math.sin(ang)*L);cx.stroke()}
-    if(t>2.4)for(const b of bub){b.y-=b.v/60;const x=(b.x+Math.sin(t*2+b.w)*.006)*W,y=b.y*H;if(b.y<.3)continue;cx.strokeStyle=`rgba(255,236,190,${Math.min(.6,(t-2.4)*.4)})`;cx.lineWidth=.8*D;cx.beginPath();cx.arc(x,y,b.r*D,0,6.3);cx.stroke()}
-    requestAnimationFrame(frame)})(t0);
-  const start=()=>requestAnimationFrame(()=>intro.classList.add('go'));
-  (document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('400 100px Gloock'),document.fonts.load('500 20px Montserrat')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(start);
+    for(const g of dust){g.x+=g.vx/60*speed;g.y+=g.vy/60*speed;if(g.y<-.05){g.y=1.05;g.x=R()}const a=(.25+.5*Math.abs(Math.sin(g.p+t*1.3)))*fade;const x=g.x*W,y=g.y*H,r=g.r*D*3;const gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,214,140,${a})`);gr.addColorStop(1,'rgba(255,214,140,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(x,y,r,0,6.3);cx.fill()}
+    for(const s of shoot){const k=(t-s.t)/.9;if(k<0||k>1)continue;const L=.22*Math.min(W,H)*1.6,x=(s.x+k*.35)*W,y=(s.y+k*.35*s.a)*H,ang=Math.atan2(s.a,1);const g2=cx.createLinearGradient(x,y,x-Math.cos(ang)*L,y-Math.sin(ang)*L);g2.addColorStop(0,`rgba(255,255,255,${1-k})`);g2.addColorStop(1,'rgba(255,255,255,0)');cx.strokeStyle=g2;cx.lineWidth=1.6*D;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-Math.cos(ang)*L,y-Math.sin(ang)*L);cx.stroke()}
+    if(t>2.4)for(const b of bub){b.y-=b.v/60*speed;const x=(b.x+Math.sin(t*2+b.w)*.006)*W,y=b.y*H;if(b.y<.3)continue;cx.strokeStyle=`rgba(255,236,190,${Math.min(.6,(t-2.4)*.4)})`;cx.lineWidth=.8*D;cx.beginPath();cx.arc(x,y,b.r*D,0,6.3);cx.stroke()}
+    requestAnimationFrame(frame(t0,id))};
+  const restartHero=()=>{const v=document.querySelector('main video');if(v){try{v.currentTime=0;v.play()}catch(e){}}};
+  const finish=(dive)=>{if(!live)return;live=false;clearTimeout(timer);intro.classList.add(dive?'dive':'gone');restartHero()};
+  /* full = every load and refresh (about 6 s); fast = every page change (about 2.6 s) */
+  const play=fast=>{const id=++run;clearTimeout(timer);live=true;speed=fast?2.4:1;
+    intro.classList.remove('go','gone','dive','quick');void intro.offsetWidth;
+    if(reduce){intro.classList.add('quick');timer=setTimeout(()=>finish(false),1200);return}
+    bub=Array.from({length:26},()=>({x:.38+R()*.24,y:1.05+R()*.4,r:R()*2+1,v:R()*.08+.05,w:R()*6.3}));
+    shoot=[{t:.9,x:.15,y:.12,a:.42},{t:2.6,x:.62,y:.08,a:.55},{t:4.1,x:.3,y:.2,a:.4}];
+    requestAnimationFrame(frame(performance.now(),id));
+    fonts.then(()=>{if(id!==run)return;requestAnimationFrame(()=>{intro.classList.add('go');
+      requestAnimationFrame(()=>{intro.getAnimations({subtree:true}).forEach(a=>{try{a.playbackRate=speed}catch(e){}})})})});
+    timer=setTimeout(()=>finish(true),fast?2700:6200)};
+  intro.addEventListener('click',()=>finish(false));
   $('#iskip').onclick=e=>{e.stopPropagation();finish(false)};
-  setTimeout(()=>finish(true),6200);
+  play(false);
+  let last=location.hash||'#home';
+  addEventListener('hashchange',()=>{const h=location.hash||'#home';if(h===last)return;last=h;play(true)});
 })();
 }
 </script>
