@@ -121,8 +121,19 @@ html.cc input,html.cc textarea{cursor:text}
 .topfade.on{opacity:1}
 .veil{position:fixed;inset:0;z-index:54;background:rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .4s}
 .veil.on{opacity:1;visibility:visible}
+
+/* opening: the pour + the drop */
+.intro.pd{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}
+.intro .iv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+.intro .ifl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3;mix-blend-mode:screen}
+.intro .ishade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.7));pointer-events:none}
+.intro .wm{position:relative;z-index:2}
+.intro.pd .wm .cr>span{animation:none!important;opacity:1;filter:none;transform:none}
+.intro.pd .wm .the{opacity:.95;transition:none}.intro.pd .wm .rb{opacity:.92;letter-spacing:0;transition:none}
+.intro.pd .tag{display:none}
 </style>
 <div class="intro" id="intro" aria-hidden="true">
+<video class="iv" id="ivWine" muted playsinline loop preload="auto"></video><video class="iv" id="ivCrowd" muted playsinline loop preload="auto"></video><div class="ishade"></div><div class="ifl" id="ifl"></div>
 <div class="wm"><div class="cr"><span class="C" style="--t:.9s">C</span><span class="rr" style="--t:1.05s">r<b class="the">The</b></span><span style="--t:1.2s">a</span><span class="vg" style="--t:1.35s"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="vbowl"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#vbowl)"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span><span style="--t:1.5s">e</span></div><span class="rb"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span><div class="glint"></div></div>
 <p class="tag">Good food. Great drinks. Endless vibes.</p></div>
 <div class="topfade" id="topfade"></div><a class="brand" id="brand" href="#home" aria-label="The Crave Restobar, back to top"></a>
@@ -449,14 +460,41 @@ const intro=$('#intro');
   let live=false,timer=0,run=0,speed=1;
   const fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load("500 100px 'Playfair Display'"),document.fonts.load('500 20px Montserrat')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
   const heroPlay=()=>{const v=document.querySelector('main video');if(v){try{v.play()}catch(e){}}};
-  const finish=(dive)=>{if(!live)return;live=false;clearTimeout(timer);intro.classList.add(dive?'dive':'gone')};
+  const finish=(dive)=>{if(!live)return;live=false;run++;clearTimeout(timer);intro.classList.add(dive?'dive':'gone');setTimeout(()=>{if(!live){(window.__iA||[]).forEach(a=>a.cancel())}},900)};
   /* opening = every load and refresh (3 s); page change = 1.5 s */
-  const play=fast=>{const id=++run;clearTimeout(timer);live=true;speed=fast?4:2;
-    intro.classList.remove('go','gone','dive','quick');void intro.offsetWidth;heroPlay();
-    if(reduce){intro.classList.add('quick');timer=setTimeout(()=>finish(false),1200);return}
-    fonts.then(()=>{if(id!==run)return;requestAnimationFrame(()=>{intro.classList.add('go');
-      requestAnimationFrame(()=>{intro.getAnimations({subtree:true}).forEach(a=>{try{a.playbackRate=speed}catch(e){}})})})});
-    timer=setTimeout(()=>finish(true),fast?1500:3000)};
+  /* the pour (quiet red wine) -> the drop (strobe, bass hit, crowd) -> dive through the glass in the v */
+  const small=matchMedia('(max-width:700px)').matches;
+  const wine=$('#ivWine'),crowd=$('#ivCrowd'),fl=$('#ifl'),wm=intro.querySelector('.wm');
+  wine.src='https://assets.mixkit.co/videos/22733/22733-'+(small?'360':'720')+'.mp4';crowd.src=small?'vid/nights-m.mp4':'vid/nights.mp4';
+  wine.addEventListener('error',()=>{wine.removeAttribute('src')},{once:true});
+  let A=[];const an=(el,kf,o)=>{const a=el.animate(kf,Object.assign({fill:'both',easing:'cubic-bezier(.4,0,.2,1)'},o));A.push(a);return a};
+  const vplay=(v,t)=>{try{v.currentTime=t}catch(e){}const p=v.play();if(p&&p.catch)p.catch(()=>{})};
+  const play=fast=>{const id=++run;clearTimeout(timer);live=true;const k=fast?.5:1;
+    A.forEach(a=>a.cancel());A=[];
+    intro.classList.remove('go','gone','dive','quick');intro.classList.add('pd');intro.style.opacity='';void intro.offsetWidth;heroPlay();
+    if(reduce){intro.classList.remove('pd');intro.classList.add('quick');timer=setTimeout(()=>finish(false),1200);return}
+    wine.playbackRate=.8;vplay(wine,fast?2:0.5);vplay(crowd,3);
+    fonts.then(()=>{if(id!==run)return;
+      const T=ms=>ms*k;
+      /* 1. the pour: wine fills the frame, the sign forms over it */
+      an(wine,[{opacity:0},{opacity:1}],{duration:T(500)});
+      an(wm,[{opacity:0,filter:'blur(14px)',transform:'scale(1.06)'},{opacity:1,filter:'blur(0)',transform:'scale(1)'}],{duration:T(900),delay:T(200)});
+      /* 2. the drop: strobe + bass hit, cut to the dance floor */
+      const drop=T(1600);
+      an(fl,[{opacity:0},{opacity:.95,offset:.15},{opacity:0}],{duration:T(320),delay:drop,fill:'none'});
+      an(wine,[{opacity:1},{opacity:0}],{duration:20,delay:drop+T(40)});
+      an(crowd,[{opacity:0},{opacity:1}],{duration:20,delay:drop+T(40)});
+      an(wm,[{transform:'translate(0,0)'},{transform:'translate(-7px,3px)'},{transform:'translate(8px,-3px)'},{transform:'translate(-5px,2px)'},{transform:'translate(3px,-1px)'},{transform:'translate(0,0)'}],{duration:T(320),delay:drop,easing:'linear',fill:'none'});
+      [260,430].forEach(d=>an(fl,[{opacity:.5},{opacity:0}],{duration:T(130),delay:drop+T(d),fill:'none'}));
+      /* 3. dive through the wine glass in the v into the site */
+      const dive=T(2250);
+      setTimeout(()=>{if(id!==run)return;const g=wm.querySelector('.vg').getBoundingClientRect(),r=wm.getBoundingClientRect();
+        wm.style.transformOrigin=(g.left-r.left+g.width/2)+'px '+(g.top-r.top+g.height*.45)+'px';
+        an(wm,[{transform:'scale(1)',opacity:1},{transform:'scale(14)',opacity:1,offset:.7},{transform:'scale(30)',opacity:0}],{duration:T(750),easing:'cubic-bezier(.7,0,.6,1)'});
+        an(intro,[{opacity:1},{opacity:0}],{duration:T(500),delay:T(250)});
+      },dive);
+    });
+    timer=setTimeout(()=>{if(id!==run)return;live=false;intro.classList.add('gone');A.forEach(a=>a.cancel());A=[];wine.pause();crowd.pause()},fast?1500:3000)};
   intro.addEventListener('click',()=>finish(false));
   play(false);
   let last=location.hash||'#home';
