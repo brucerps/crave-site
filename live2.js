@@ -155,42 +155,12 @@ Object.keys(policies).forEach(k=>O.mount[k]=()=>{});
 const m0=O.mount.me;O.mount.me=async()=>{await m0();meExtras()};
 })();
 
-/* events stage: club light show with mirror ball, sweeping beams, glitter; upcoming events as tickets */
-async function stage(){const cv=document.getElementById('gcv');if(!cv)return;const sec=cv.closest('section');const {api,esc,inr,fmtDate}=window.CRAVE_LIB;
-  const ctx=cv.getContext('2d');let W,H,dpr;
-  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)};size();addEventListener('resize',size);
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  api('events').catch(()=>({ok:false})).then(j=>{const l=document.getElementById('gev');if(!l)return;
-    if(!j.ok||!j.events.length){l.innerHTML=`<a href="#nights" class="gcard tk"><span>This week</span><b>DJ nights at Crave</b><i>See what's on</i></a>`;return}
-    l.innerHTML=j.events.slice(0,6).map(e=>`<a href="#passes" class="gcard tk"><span>${fmtDate(e.event_date)}${e.starts?' · '+esc(e.starts):''}</span><b>${esc(e.title)}</b><i>${e.price?inr(e.price):'Free entry'}${e.left===0?' · Sold out':e.left<30?` · ${e.left} left`:''}</i><em>Get tickets →</em></a>`).join('')});
-  const COLS=[[255,196,92],[214,64,160],[130,80,255],[255,214,140],[70,190,255],[214,64,160]];
-  const heads=COLS.map((c,i)=>({c,x:(i+.5)/COLS.length,ph:i*1.3,sp:.35+((i*37)%10)/40}));
-  const R=Math.random,dots=Array.from({length:90},()=>({a:R()*6.3,r:R(),s:R()*.6+.2}));
-  const glit=Array.from({length:120},()=>({x:R(),y:R(),v:R()*.04+.015,w:R()*6.3,c:R()<.7?'255,214,140':'255,255,255'}));
-  let t0=performance.now(),raf=0,on=false;
-  const draw=now=>{const t=(now-t0)/1000;ctx.globalCompositeOperation='source-over';
-    const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#050308');bg.addColorStop(.7,'#0c0614');bg.addColorStop(1,'#180a20');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-    ctx.globalCompositeOperation='lighter';
-    const fl=ctx.createRadialGradient(W/2,H*1.02,0,W/2,H*1.02,W*.7);fl.addColorStop(0,'rgba(160,60,200,.28)');fl.addColorStop(1,'rgba(160,60,200,0)');ctx.fillStyle=fl;ctx.fillRect(0,0,W,H);
-    const L=Math.hypot(W,H)*1.1;
-    for(const h of heads){const x=h.x*W,y=-6,ang=Math.PI/2+Math.sin(t*h.sp+h.ph)*.55,wd=.09+.03*Math.sin(t*.7+h.ph);
-      const g=ctx.createLinearGradient(x,y,x+Math.cos(ang)*L*.8,y+Math.sin(ang)*L*.8);const [r,gg,b]=h.c;
-      g.addColorStop(0,`rgba(${r},${gg},${b},.42)`);g.addColorStop(.5,`rgba(${r},${gg},${b},.10)`);g.addColorStop(1,`rgba(${r},${gg},${b},0)`);
-      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(ang-wd)*L,y+Math.sin(ang-wd)*L);ctx.lineTo(x+Math.cos(ang+wd)*L,y+Math.sin(ang+wd)*L);ctx.closePath();ctx.fill();
-      ctx.fillStyle=`rgba(${r},${gg},${b},.9)`;ctx.beginPath();ctx.arc(x,4,4,0,6.3);ctx.fill()}
-    /* mirror ball */
-    const bx=W/2,by=W<640?H*.4:H*.42,br=Math.min(W,H)*.05+12;
-    ctx.globalCompositeOperation='source-over';ctx.strokeStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.moveTo(bx,0);ctx.lineTo(bx,by-br);ctx.stroke();
-    const bg2=ctx.createRadialGradient(bx-br*.3,by-br*.3,br*.1,bx,by,br);bg2.addColorStop(0,'#fff');bg2.addColorStop(.5,'#9a93a8');bg2.addColorStop(1,'#2a2433');ctx.fillStyle=bg2;ctx.beginPath();ctx.arc(bx,by,br,0,6.3);ctx.fill();
-    ctx.save();ctx.beginPath();ctx.arc(bx,by,br,0,6.3);ctx.clip();const f=br/4.5;
-    for(let yy=by-br;yy<by+br;yy+=f)for(let xx=bx-br+((t*20)%f);xx<bx+br;xx+=f){const k=Math.abs(Math.sin(xx*.13+yy*.07+t*3));if(k>.82){ctx.fillStyle=`rgba(255,250,235,${(k-.82)*5})`;ctx.fillRect(xx,yy,f-1,f-1)}}ctx.restore();
-    ctx.globalCompositeOperation='lighter';
-    for(const d of dots){const a=d.a+t*d.s*.35,rr=(.25+d.r*.75)*Math.max(W,H)*.7,x=bx+Math.cos(a)*rr,y=by+Math.sin(a)*rr*.6+H*.15;const al=.25+.35*Math.abs(Math.sin(t*2+d.a*5));ctx.fillStyle=`rgba(255,245,225,${al})`;ctx.beginPath();ctx.arc(x,y,1.6,0,6.3);ctx.fill()}
-    for(const g of glit){g.y+=g.v/60;if(g.y>1.02){g.y=-.02;g.x=R()}const x=(g.x+Math.sin(t+g.w)*.01)*W,y=g.y*H,s=1.2+Math.abs(Math.sin(t*4+g.w))*1.4;ctx.fillStyle=`rgba(${g.c},${.35+.4*Math.abs(Math.sin(t*3+g.w))})`;ctx.fillRect(x,y,s,s*.5)}
-    ctx.globalCompositeOperation='source-over';
-    if(on&&!reduce)raf=requestAnimationFrame(draw)};
-  const io=new IntersectionObserver(es=>{on=es[0].isIntersecting;cancelAnimationFrame(raf);if(on)raf=requestAnimationFrame(draw)});io.observe(sec);
-  draw(performance.now());
-  const stop=()=>{on=false;cancelAnimationFrame(raf);io.disconnect();removeEventListener('hashchange',stop)};addEventListener('hashchange',stop);
+/* events: cinematic DJ photo crossfade (pure CSS) + editorial line-up from the live events list */
+async function stage(){const l=document.getElementById('gev');if(!l)return;const {api,esc,inr}=window.CRAVE_LIB;
+  const j=await api('events').catch(()=>({ok:false}));
+  const ev=j.ok?j.events.slice(0,4):[];
+  if(!ev.length){l.innerHTML=`<li class="none"><p>This week’s line-up drops soon.</p><a href="https://www.instagram.com/_thecraverestobar_/" target="_blank" rel="noopener">Follow @_thecraverestobar_ for announcements →</a></li>`;return}
+  const mon=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{month:'short'}).toUpperCase(),day=d=>Number(d.slice(8,10)),wk=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long'});
+  l.innerHTML=ev.map(e=>`<li><a href="#passes"><span class="dt"><b>${day(e.event_date)}</b><i>${mon(e.event_date)}</i></span><span class="ti"><b>${esc(e.title)}</b><i>${wk(e.event_date)}${e.starts?' · '+esc(e.starts):''}</i></span><span class="pr">${e.left===0?'Sold out':e.price?'From '+inr(e.price):'Free entry'}${e.left>0&&e.left<30?`<em>${e.left} left</em>`:''}</span><span class="go">Tickets</span></a></li>`).join('');
 }
 window.CRAVE_GLOBE=stage;
