@@ -473,8 +473,8 @@ const intro=$('#intro');
     A.forEach(a=>a.cancel());A=[];
     intro.classList.remove('go','gone','dive','quick');intro.classList.add('pd');intro.style.opacity='';void intro.offsetWidth;heroPlay();
     if(reduce){intro.classList.remove('pd');intro.classList.add('quick');timer=setTimeout(()=>finish(false),1200);return}
-    wine.playbackRate=.8;vplay(wine,fast?2:0.5);
-    fonts.then(()=>{if(id!==run)return;
+    wine.playbackRate=.8;vplay(wine,fast?4:2);
+    {
       const T=ms=>ms*k;
       /* 1. the pour: wine fills the frame, the sign forms over it */
       an(wine,[{opacity:0},{opacity:1}],{duration:T(500)});
@@ -487,7 +487,7 @@ const intro=$('#intro');
         an(intro,[{opacity:1},{opacity:0}],{duration:T(650),delay:T(450)});
       },dive);
       timer=setTimeout(()=>{if(id!==run)return;live=false;intro.classList.add('gone');A.forEach(a=>a.cancel());A=[];wine.pause()},fast?1500:3000);
-    });
+    }
     };
   intro.addEventListener('click',()=>finish(false));
   play(false);
