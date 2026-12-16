@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crave · opening animation previews</title><meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#f4ecdc;font-family:Montserrat,sans-serif;overflow:hidden}
+.bar{position:fixed;z-index:50;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent)}
+.bar button{font:600 11px Montserrat;letter-spacing:.16em;text-transform:uppercase;padding:11px 16px;border-radius:30px;border:1px solid rgba(255,214,140,.5);background:rgba(0,0,0,.5);color:#ffe3a1;cursor:pointer}
+.bar button.on{background:linear-gradient(180deg,#f3d58a,#d3a74a);color:#0b0907;border-color:#d3a74a}
+.lbl{position:fixed;z-index:50;top:14px;left:0;right:0;text-align:center;font:400 26px "Pinyon Script",cursive;color:#ffe3a1;text-shadow:0 2px 10px #000}
+.stage{position:fixed;inset:0;overflow:hidden;background:#000}
+.stage video,.stage .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.after{opacity:0;transition:opacity 1s}
+.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(46px,9vw,110px);opacity:0;z-index:5}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
+.dim{position:absolute;inset:0;background:radial-gradient(ellipse,rgba(0,0,0,.25),rgba(0,0,0,.75));z-index:2}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+/* neon */
+.neon .wmk{color:#fff4e0;text-shadow:0 0 4px #fff,0 0 12px #ffd9a0,0 0 28px #ff9d4d,0 0 60px #ff6a2a}
+.neon .wmk .g svg{filter:drop-shadow(0 0 6px #ff3048) drop-shadow(0 0 18px #ff1e3c)}
+.neon .wmk>.c>*,.neon .wmk .r i{opacity:.08;transition:opacity .05s}
+.neon .wmk .lit{opacity:1;animation:flick 1.4s steps(1) 1}
+@keyframes flick{0%{opacity:1}6%{opacity:.15}9%{opacity:1}14%{opacity:.25}17%,100%{opacity:1}}
+.shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{10%,90%{transform:translate(-50%,-50%) translate(-3px,1px)}20%,80%{transform:translate(-50%,-50%) translate(5px,-2px)}30%,50%,70%{transform:translate(-50%,-50%) translate(-8px,3px)}40%,60%{transform:translate(-50%,-50%) translate(8px,-3px)}}
+.note{position:fixed;z-index:50;top:52px;left:0;right:0;text-align:center;font-size:12px;color:#cdbb92;letter-spacing:.06em;text-shadow:0 1px 6px #000}
+/* wordmark geometry (matches the sign): huge C, "The" sitting on the r, wine-glass v, RESTOBAR spread across */
+.wm .cr,.wmk .c{position:relative;display:flex;align-items:baseline;font-family:'Playfair Display',Georgia,serif;font-weight:500;line-height:1;letter-spacing:-.01em}
+.wm .cr .C,.wmk .C{font-size:1.5em;line-height:.8;margin-right:-.03em}
+.wm .cr .rr,.wmk .rr{position:relative}
+.wm .the,.wmk .th{position:absolute;left:.08em;bottom:1.72em;font:500 .38em/1 'Playfair Display',Georgia,serif;white-space:nowrap;letter-spacing:0}
+.wm .vg,.wmk .g{display:inline-block;width:.6em;height:.53em;margin:0 -.01em 0 -.005em;transform:translateY(.012em)}
+.wm .vg svg,.wmk .g svg{width:100%;height:100%;overflow:visible}
+.wm .rb,.wmk .r{display:flex;justify-content:space-between;margin:.7em .1em 0 2.1em;font:500 .2em/1 Montserrat,sans-serif}
+.wm .rb i,.wmk .r i{font-style:normal}
+.wmk{display:inline-flex;flex-direction:column;align-items:stretch;color:#f4ecdc;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.7)}
+.brand .wmk{font-size:22px;margin-top:6px}
+.hero .in .wmk{font-size:clamp(52px,7vw,96px);margin-top:4vh}
+.hero .in p{font:italic 400 clamp(18px,2vw,24px)/1.4 'Playfair Display',serif;color:#eadcbd;letter-spacing:.01em;margin-top:22px;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+.foot .wmk{font-size:42px;margin:0 auto 26px}
+</style></head><body>
+<div class="lbl" id="lbl">Opening animation previews</div><div class="note" id="note">Pick a concept below. Tap Replay to watch again.</div>
+<div class="stage" id="st"></div>
+<div class="bar"><button data-k="pour">1 · The Pour</button><button data-k="pop">2 · The Pop</button><button data-k="neon">3 · Lights On</button><button data-k="drop">4 · The Drop</button><button id="rp">Replay ↻</button></div>
+<script>
+const WMK=id=>`<span class="wmk" role="img" aria-label="The Crave Restobar"><span class="c"><span class="C">C</span><span class="rr">r<b class="th">The</b></span>a<span class="g"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#${id})"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span>e</span><span class="r"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span></span>`;
+const MX=id=>`https://assets.mixkit.co/videos/${id}/${id}-720.mp4`;
+const HERO='../vid/hero.mp4',NIGHTS='../vid/nights.mp4';
+const st=document.getElementById('st');let cur='pour',T=[],raf=0;
+const after=(ms,f)=>T.push(setTimeout(f,ms));
+const clear=()=>{T.forEach(clearTimeout);T=[];cancelAnimationFrame(raf);st.innerHTML='';st.className='stage'};
+const vid=(src,cls='',rate=1)=>{const v=document.createElement('video');Object.assign(v,{src,muted:true,playsInline:true,autoplay:true,loop:true});v.setAttribute('playsinline','');v.className=cls;v.playbackRate=rate;v.addEventListener('error',()=>{if(!v.dataset.fb){v.dataset.fb=1;v.src=src.includes('mixkit')?NIGHTS:HERO}},{once:true});v.addEventListener('loadeddata',()=>{v.playbackRate=rate;v.play().catch(()=>{})});st.appendChild(v);return v};
+const el=(html)=>{const d=document.createElement('div');d.innerHTML=html;const n=d.firstElementChild;st.appendChild(n);return n};
+const anim=(n,kf,o)=>n.animate(kf,Object.assign({fill:'forwards',easing:'cubic-bezier(.4,0,.2,1)'},o));
+const S={
+ pour(){ /* red wine pours, logo forms, camera dives through the glass in the v into the party */
+  const hero=vid(HERO,'after');const w=vid(MX(22733),'',.8);el('<div class="dim"></div>');
+  const L=el(`<div class="logo">${WMK('p1')}</div>`);
+  after(900,()=>anim(L,[{opacity:0,filter:'blur(16px)'},{opacity:1,filter:'blur(0)'}],{duration:1400}));
+  after(3300,()=>{const g=L.querySelector('.g').getBoundingClientRect(),r=L.getBoundingClientRect();
+    L.style.transformOrigin=`${g.left-r.left+g.width/2}px ${g.top-r.top+g.height*.45}px`;
+    anim(L,[{transform:'translate(-50%,-50%) scale(1)'},{transform:'translate(-50%,-50%) scale(38)',opacity:1},{transform:'translate(-50%,-50%) scale(60)',opacity:0}],{duration:1500,easing:'cubic-bezier(.7,0,.6,1)'});
+    anim(w,[{opacity:1},{opacity:0}],{duration:900,delay:500});hero.style.transition='opacity 1s .6s';hero.style.opacity=1;st.querySelector('.dim').style.transition='opacity 1s';after(700,()=>st.querySelector('.dim').style.opacity=0)});
+ },
+ pop(){ /* champagne cork pops, gold spray becomes sparks that form the logo, flash into the crowd */
+  const hero=vid(HERO,'after');const c=vid(MX(51549),'',1);el('<div class="dim" style="opacity:.6"></div>');
+  const L=el(`<div class="logo">${WMK('p2')}</div>`),F=el('<div class="flash"></div>');const cv=el('<canvas></canvas>');const x=cv.getContext('2d');
+  const D=devicePixelRatio||1;cv.width=innerWidth*D;cv.height=innerHeight*D;
+  after(2200,()=>{anim(F,[{opacity:0},{opacity:.85},{opacity:0}],{duration:500});
+    const P=Array.from({length:260},()=>{const a=Math.random()*6.28,s=Math.random()*14+4;return{x:cv.width/2,y:cv.height*.55,vx:Math.cos(a)*s*D,vy:Math.sin(a)*s*D-6*D,l:1,r:(Math.random()*2+.6)*D}});
+    const t0=performance.now();(function f(n){const t=(n-t0)/1000;x.clearRect(0,0,cv.width,cv.height);
+      for(const p of P){p.vx*=.95;p.vy=p.vy*.95+.25*D;p.x+=p.vx;p.y+=p.vy;p.l=Math.max(0,1-t/1.6);
+        x.fillStyle=`rgba(255,${200+Math.random()*40|0},120,${p.l})`;x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()}
+      if(t<1.7)raf=requestAnimationFrame(f)})(t0);
+    anim(L,[{opacity:0,transform:'translate(-50%,-50%) scale(1.25)',filter:'blur(10px)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'blur(0)'}],{duration:900,delay:250,easing:'cubic-bezier(.2,1.2,.3,1)'});
+    anim(c,[{filter:'blur(0)'},{filter:'blur(10px) brightness(.5)'}],{duration:900})});
+  after(4300,()=>{anim(F,[{opacity:0},{opacity:1},{opacity:0}],{duration:450});after(200,()=>{hero.style.opacity=1;hero.style.transition='none';c.remove();st.querySelector('.dim').remove();anim(L,[{opacity:1},{opacity:0}],{duration:600,delay:500})})});
+ },
+ neon(){ /* the sign switches on letter by letter on a brick wall at night, then we walk in */
+  st.classList.add('neon');const hero=vid(HERO,'after');const W=el('<img class="bg" src="wall.jpg" alt="">');
+  const L=el(`<div class="logo" style="opacity:1">${WMK('p3')}</div>`);
+  const parts=[...L.querySelectorAll('.c>*'),...L.querySelectorAll('.c')].length;
+  const seq=[L.querySelector('.C'),L.querySelector('.rr'),...L.querySelectorAll('.c')];
+  /* light up: C, r, then the rest of the word, The, RESTOBAR letters */
+  const c=L.querySelector('.c');const nodes=[];c.childNodes.forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement('span');s.textContent=n.textContent;c.replaceChild(s,n);}});
+  c.querySelectorAll(':scope>*').forEach(n=>nodes.push(n));const th=L.querySelector('.th');L.querySelectorAll('.r i').forEach(n=>nodes.push(n));
+  nodes.forEach(n=>n.style.opacity=.08);if(th)th.style.opacity=.08;
+  nodes.forEach((n,i)=>after(500+i*170+(Math.random()*120),()=>{n.classList.add('lit');n.style.opacity=''}));
+  after(500+nodes.length*170+200,()=>{if(th){th.classList.add('lit');th.style.opacity=''}});
+  after(4300,()=>{anim(L,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(-50%,-50%) scale(2.6)',opacity:0}],{duration:1200,easing:'cubic-bezier(.6,0,.4,1)'});
+    anim(W,[{transform:'scale(1)',filter:'blur(0)'},{transform:'scale(2.4)',filter:'blur(8px)',opacity:0}],{duration:1200,easing:'cubic-bezier(.6,0,.4,1)'});hero.style.transition='opacity 1s .4s';hero.style.opacity=1});
+ },
+ drop(){ /* needle drops, strobes on the beat reveal the logo, bass drop hits into the dance floor */
+  const crowd=vid(NIGHTS,'after');const d=vid(MX(830),'',1);d.style.filter='brightness(.45) saturate(1.2)';
+  const L=el(`<div class="logo" style="opacity:1">${WMK('p4')}</div>`),F=el('<div class="flash"></div>');
+  const c=L.querySelector('.c');c.childNodes.forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement('span');s.textContent=n.textContent;c.replaceChild(s,n)}});
+  const parts=[...c.querySelectorAll(':scope>*'),L.querySelector('.r')];parts.forEach(p=>p.style.opacity=0);
+  const beat=469;parts.forEach((p,i)=>after(800+i*beat,()=>{p.style.opacity=1;anim(F,[{opacity:.55},{opacity:0}],{duration:160});anim(d,[{filter:'brightness(1.6) saturate(1.5)'},{filter:'brightness(.45) saturate(1.2)'}],{duration:240})}));
+  const drop=800+parts.length*beat+beat;
+  after(drop,()=>{anim(F,[{opacity:1},{opacity:0}],{duration:600});crowd.style.transition='none';crowd.style.opacity=1;d.remove();L.classList.add('shake');
+    after(700,()=>anim(L,[{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.15)'}],{duration:800}))});
+ }};
+const NAMES={pour:'The Pour',pop:'The Pop',neon:'Lights On',drop:'The Drop'};
+const NOTES={pour:'Red wine pours · the logo forms · we dive through the glass into the party',pop:'Cork pops · gold sparks form the logo · flash into the crowd',neon:'Your sign switches on in neon on a night wall · we walk in',drop:'Needle drops · strobes on the beat build the logo · bass drop onto the dance floor'};
+function play(k){cur=k;clear();document.querySelectorAll('.bar [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));document.getElementById('lbl').textContent=NAMES[k];document.getElementById('note').textContent=NOTES[k];
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>S[k]())}
+document.querySelector('.bar').onclick=e=>{const b=e.target.closest('[data-k]');if(b)play(b.dataset.k)};document.getElementById('rp').onclick=()=>play(cur);
+play(new URLSearchParams(location.search).get('k')||'pour');
+</script></body></html>
