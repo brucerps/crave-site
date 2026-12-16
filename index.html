@@ -320,7 +320,7 @@ const foot=`<footer class="foot">${WMK('wf')}<div class="soc"><a href="https://w
 window.CRAVE_FOOT=foot;document.getElementById('brand').innerHTML=WMK('wb');
 
 /* PARTY OF THE WEEK: the event pushed in the 2nd section. Change these lines to feature another party. */
-const POW={kick:'Party of the week',title:'New Year Bash',when:'Thursday, 31 December 2026',lede:'Ring in 2027 at The Crave Restobar. One night, one countdown, the biggest party in Vizag.',cta:'Book your tickets now',href:'#passes',imgs:['img/ny1.jpg','img/ny4.jpg','img/ny2.jpg','img/ny3.jpg','img/ny5.jpg']};
+const POW={kick:'Party of the week',title:'New Year Bash',when:'Thursday, 31 December 2026 · 8 PM onwards',lede:'Ring in 2027 at The Crave Restobar. One night, one countdown, the biggest party in Vizag.',cta:'Book your tickets now',href:'#passes',imgs:['img/ny1.jpg','img/ny4.jpg','img/ny2.jpg','img/ny3.jpg','img/ny5.jpg']};
 const powSec=()=>`<section class="full pow" aria-label="${POW.kick}: ${POW.title}"><div class="ph" aria-hidden="true">${POW.imgs.map((u,i)=>`<img src="${u}" alt="" ${i?'loading="lazy"':''} style="animation-delay:${i*5}s">`).join('')}</div><div class="sh"></div>
  <div class="in"><p class="kick">${POW.kick}</p><h2 class="t">${POW.title}</h2><p class="when">${POW.when}</p><p class="lede">${POW.lede}</p><a class="cta" href="${POW.href}">${POW.cta}</a></div></section>`;
 const home=()=>`
