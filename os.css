@@ -193,3 +193,11 @@
 .jump a,.jump button{flex:0 0 auto;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;border:1px solid #3d342a;background:#000;color:#e6dfd2;font:13px Inter,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
 .jump a:hover,.jump button:hover{border-color:#c9a65e;color:#ecd39b}
 .os h3.sub,.os [id^="sec-"]{scroll-margin-top:130px}
+/* event tickets on the stage */
+.stage-sec .gev{gap:14px}
+.gcard.tk{position:relative;display:flex;flex-direction:column;gap:4px;min-width:200px;padding:16px 22px 14px;background:linear-gradient(135deg,rgba(20,12,26,.82),rgba(36,18,40,.82));border:1px solid rgba(255,214,140,.45);border-radius:6px;color:#f4ecdc;text-decoration:none;backdrop-filter:blur(6px);-webkit-mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;transition:transform .3s,box-shadow .3s}
+.gcard.tk:hover{transform:translateY(-4px) rotate(-1deg);box-shadow:0 10px 30px rgba(214,64,160,.35)}
+.gcard.tk span{font:500 11px Montserrat,Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffd28a}
+.gcard.tk b{font:400 22px/1.15 Gloock,serif}
+.gcard.tk i{font-style:normal;font-size:13px;color:#cfc3a8}
+.gcard.tk em{font-style:normal;font-size:12px;letter-spacing:.08em;color:#ffd28a;margin-top:4px;border-top:1px dashed rgba(255,214,140,.4);padding-top:8px}
