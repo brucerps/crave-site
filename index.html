@@ -15,7 +15,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BarOrPub","name":"The Crave Restobar","image":"img/hero.jpg","telephone":"+91-9676966574","servesCuisine":["Indian","Continental","Cocktails"],"address":{"@type":"PostalAddress","streetAddress":"Opp. Radisson Blu, Sagar Nagar","addressLocality":"Visakhapatnam","addressRegion":"Andhra Pradesh","postalCode":"530045","addressCountry":"IN"},"sameAs":["https://www.instagram.com/_thecraverestobar_/"],"acceptsReservations":"True"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Pinyon+Script&family=Neuton:ital,wght@0,400;1,400&family=Caveat:wght@500&family=Inter:wght@300;400&family=Montserrat:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Pinyon+Script&family=Neuton:ital,wght@0,400;1,400&family=Caveat:wght@500&family=Inter:wght@300;400&family=Montserrat:wght@500&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: Goenchi's art-book restraint applied to a Vizag pub; black, real footage, flat gold
    IDEA a spirits brand book: real concert film, an engraved legend that moves, drinks shown full-bleed like bottle shots
@@ -55,17 +55,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 .wm .the{opacity:0;transition:opacity .9s ease 1.9s}.intro.go .wm .the{opacity:.95}
 .wm .rb{opacity:0;letter-spacing:.6em;transition:opacity 1.2s ease 2.4s,letter-spacing 1.6s cubic-bezier(.2,.7,.2,1) 2.4s}.intro.go .wm .rb{opacity:.92;letter-spacing:0}
 .intro.go .wm .cr>span{animation:lt 1s cubic-bezier(.2,.7,.2,1) var(--t) forwards}
-.wm .vg .wine{transform:translateY(36px);transition:transform 1.3s cubic-bezier(.4,0,.2,1) 2.15s}
-.intro.go .wm .vg .wine{transform:none}
-.intro.go .intro.go .wm .glint{position:absolute;inset:-10% -5%;background:linear-gradient(105deg,transparent 40%,rgba(255,246,220,.55) 50%,transparent 60%) -150% 0/220% 100% no-repeat;mix-blend-mode:overlay;opacity:0;pointer-events:none}
+.intro.go .intro.go .intro.go .wm .glint{position:absolute;inset:-10% -5%;background:linear-gradient(105deg,transparent 40%,rgba(255,246,220,.55) 50%,transparent 60%) -150% 0/220% 100% no-repeat;mix-blend-mode:overlay;opacity:0;pointer-events:none}
 .wm .glint{display:none}
 .intro.go @keyframes glow{50%{text-shadow:0 0 18px rgba(255,236,200,.55)}}
 .intro .tag{position:absolute;left:0;right:0;bottom:16%;text-align:center;font:italic 400 clamp(15px,2.2vw,20px)/1.4 Neuton,serif;color:#cdbb92;letter-spacing:.06em;opacity:0;transition:opacity 1.2s ease 3.6s}
 .intro.go .tag{opacity:1}
 .intro .skip{position:absolute;bottom:26px;right:26px;background:none;border:1px solid rgba(244,236,220,.35);color:#e9dcc0;font:12px Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:8px 14px;border-radius:30px;cursor:pointer}
 .intro.quick canvas,.intro.quick .skip,.intro.quick .tag,.intro.quick .spot{display:none}
-.intro.quick .wm .cr>span,.intro.quick .wm .the,.intro.quick .intro.quick .wm .vg .wine{transform:none;transition:none}
-.intro.quick .wm{animation:rise .9s ease both}
+.intro.quick .wm .cr>span,.intro.quick .wm .the,.intro.quick .intro.quick .intro.quick .wm{animation:rise .9s ease both}
 @keyframes lt{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
 @keyframes gl{0%{opacity:1;background-position:-150% 0}100%{opacity:1;background-position:150% 0}}
 /* champagne cursor (mouse only, drawn as a crystal flute that follows the pointer) */
@@ -90,13 +87,13 @@ html.cc input,html.cc textarea{cursor:text}
 .menu small{margin-top:auto;font-size:12px;color:#857a68}
 .brand{position:fixed;top:14px;left:22px;z-index:50;display:block;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .45s,transform .45s,visibility .45s}
 /* wordmark geometry (matches the sign): huge C, "The" sitting on the r, wine-glass v, RESTOBAR spread across */
-.wm .cr,.wmk .c{position:relative;display:flex;align-items:baseline;font-family:Gloock,serif;font-weight:400;line-height:1;letter-spacing:-.005em}
-.wm .cr .C,.wmk .C{font-size:1.85em;line-height:.8;margin-right:-.035em}
+.wm .cr,.wmk .c{position:relative;display:flex;align-items:baseline;font-family:'Playfair Display',Gloock,serif;font-weight:500;line-height:1;letter-spacing:-.01em}
+.wm .cr .C,.wmk .C{font-size:1.5em;line-height:.8;margin-right:-.03em}
 .wm .cr .rr,.wmk .rr{position:relative}
-.wm .the,.wmk .th{position:absolute;left:.05em;bottom:2.05em;font:400 .36em/1 Gloock,serif;white-space:nowrap;letter-spacing:0}
-.wm .vg,.wmk .g{display:inline-block;width:.5em;height:.95em;margin:0 .015em 0 .01em;align-self:flex-end;transform:translateY(.2em)}
+.wm .the,.wmk .th{position:absolute;left:.08em;bottom:1.72em;font:500 .38em/1 'Playfair Display',Gloock,serif;white-space:nowrap;letter-spacing:0}
+.wm .vg,.wmk .g{display:inline-block;width:.6em;height:.53em;margin:0 -.01em 0 -.005em;transform:translateY(.012em)}
 .wm .vg svg,.wmk .g svg{width:100%;height:100%;overflow:visible}
-.wm .rb,.wmk .r{display:flex;justify-content:space-between;margin:1.3em .15em 0 2.5em;font:500 .2em/1 Montserrat,Inter,sans-serif}
+.wm .rb,.wmk .r{display:flex;justify-content:space-between;margin:-.35em .1em 0 2.1em;font:500 .2em/1 Montserrat,Inter,sans-serif}
 .wm .rb i,.wmk .r i{font-style:normal}
 .wmk{display:inline-flex;flex-direction:column;align-items:stretch;color:#f4ecdc;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.7)}
 .brand .wmk{font-size:22px;margin-top:6px}
@@ -110,7 +107,7 @@ html.cc input,html.cc textarea{cursor:text}
 .veil.on{opacity:1;visibility:visible}
 </style>
 <div class="intro" id="intro" aria-hidden="true"><canvas id="icv"></canvas><div class="spot"></div>
-<div class="wm"><div class="cr"><span class="C" style="--t:.9s">C</span><span class="rr" style="--t:1.05s">r<b class="the">The</b></span><span style="--t:1.2s">a</span><span class="vg" style="--t:1.35s"><svg viewBox="0 0 60 88" aria-hidden="true"><defs><clipPath id="vbowl"><path d="M7 10 L30 60 L53 10 Z"/></clipPath></defs><g clip-path="url(#vbowl)"><rect class="wine" x="0" y="30" width="60" height="40" fill="#b3122b"/><path class="wine" d="M0 31 Q15 27 30 31 T60 31 V34 H0Z" fill="#d6283f"/></g><path d="M2 8 H17 M43 8 H58" stroke="#f4ecdc" stroke-width="3"/><path d="M8 9 L30 60" stroke="#f4ecdc" stroke-width="8.5" stroke-linecap="butt"/><path d="M52 9 L30 60" stroke="#f4ecdc" stroke-width="2.6"/><path d="M30 59 V80" stroke="#f4ecdc" stroke-width="3"/><path d="M18 84 Q30 79 42 84" fill="none" stroke="#f4ecdc" stroke-width="3" stroke-linecap="round"/></svg></span><span style="--t:1.5s">e</span></div><span class="rb"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span><div class="glint"></div></div>
+<div class="wm"><div class="cr"><span class="C" style="--t:.9s">C</span><span class="rr" style="--t:1.05s">r<b class="the">The</b></span><span style="--t:1.2s">a</span><span class="vg" style="--t:1.35s"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="vbowl"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#vbowl)"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span><span style="--t:1.5s">e</span></div><span class="rb"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span><div class="glint"></div></div>
 <p class="tag">Good food · Great drinks · Endless vibes</p><button class="skip" id="iskip" type="button">Skip</button></div>
 <div class="topfade" id="topfade"></div><a class="brand" id="brand" href="#home" aria-label="The Crave Restobar, back to top"></a>
 <a class="hdr-book" href="#book">Book a table</a>
@@ -301,7 +298,7 @@ const map=`<svg class="map" viewBox="0 0 520 440" role="img" aria-label="Gold li
  <path d="M396 156 L 430 196 L 510 196" fill="none" stroke="#e2c88f" stroke-width="1"/><text x="510" y="216" font-size="17" text-anchor="end" fill="#e2c88f">SAGAR NAGAR</text><text x="510" y="234" font-size="11" text-anchor="end" font-family="Inter" letter-spacing="2" fill="#8f7a4e">THE CRAVE RESTOBAR</text>
  <text x="30" y="64" font-size="44">VIZAG</text><text x="32" y="90" font-size="13" font-family="Inter" letter-spacing="3">ANDHRA PRADESH</text>
  <text x="330" y="330" font-size="15" font-style="italic" font-family="Neuton" fill="#8f7a4e">Bay of Bengal</text></svg>`;
-const WMK=id=>`<span class="wmk" role="img" aria-label="The Crave Restobar"><span class="c"><span class="C">C</span><span class="rr">r<b class="th">The</b></span>a<span class="g"><svg viewBox="0 0 60 88" aria-hidden="true"><defs><clipPath id="${id}"><path d="M7 10 L30 60 L53 10 Z"/></clipPath></defs><g clip-path="url(#${id})"><rect x="0" y="30" width="60" height="40" fill="#b3122b"/><path d="M0 31 Q15 27 30 31 T60 31 V34 H0Z" fill="#d6283f"/></g><path d="M2 8 H17 M43 8 H58" stroke="currentColor" stroke-width="3"/><path d="M8 9 L30 60" stroke="currentColor" stroke-width="8.5"/><path d="M52 9 L30 60" stroke="currentColor" stroke-width="2.6"/><path d="M30 59 V80" stroke="currentColor" stroke-width="3"/><path d="M18 84 Q30 79 42 84" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>e</span><span class="r"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span></span>`;
+const WMK=id=>`<span class="wmk" role="img" aria-label="The Crave Restobar"><span class="c"><span class="C">C</span><span class="rr">r<b class="th">The</b></span>a<span class="g"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#${id})"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span>e</span><span class="r"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span></span>`;
 const foot=`<footer class="foot">${WMK('wf')}<div class="soc"><a href="https://www.instagram.com/_thecraverestobar_/" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4ZM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4ZM12 2.2c2.7 0 3 0 4 .1 2.7.1 4 1.4 4.1 4.1.1 1 .1 1.3.1 4s0 3-.1 4c-.1 2.7-1.4 4-4.1 4.1-1 .1-1.3.1-4 .1s-3 0-4-.1c-2.7-.1-4-1.4-4.1-4.1-.1-1-.1-1.3-.1-4s0-3 .1-4C3.9 3.7 5.3 2.4 8 2.3c1-.1 1.3-.1 4-.1Z"/></svg></a><a href="https://www.zomato.com/visakhapatnam/the-crave-resto-bar-yendada-vizag/order" aria-label="Zomato"><svg viewBox="0 0 24 24"><path d="M5 7h9l-7 10h8v1H4l7-10H5z"/></svg></a><a href="#find-crave" aria-label="Find Crave"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></a></div><p class="pl"><a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#refunds">Refunds</a> · <a href="#pricing">Pricing</a> · <a href="#contact">Contact</a></p><p>© 2026 The Crave Restobar · Reservations 96769 66574</p><p>Opp. Radisson Blu, Sagar Nagar, Visakhapatnam 530045 · Please drink responsibly</p></footer>`;
 window.CRAVE_FOOT=foot;document.getElementById('brand').innerHTML=WMK('wb');
 
@@ -434,7 +431,7 @@ const intro=$('#intro');
   const stars=Array.from({length:Math.round(innerWidth*innerHeight/2600)},()=>({x:R(),y:R(),r:R()*1.1+.25,p:R()*6.3,s:R()*1.6+.6}));
   const dust=Array.from({length:70},()=>({x:R(),y:R(),r:R()*2.2+.6,vx:(R()-.5)*.012,vy:-(R()*.02+.006),p:R()*6.3}));
   let bub=[],shoot=[],live=false,timer=0,run=0,speed=1;
-  const fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('400 100px Gloock'),document.fonts.load('500 20px Montserrat')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
+  const fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load("500 100px 'Playfair Display'"),document.fonts.load('500 20px Montserrat')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
   const frame=(t0,id)=>now=>{if(!live||id!==run)return;const t=(now-t0)/1000*speed;cx.clearRect(0,0,W,H);const fade=Math.min(1,t/1.2);
     for(const s of stars){const a=(.35+.65*Math.abs(Math.sin(s.p+t*s.s)))*fade;cx.fillStyle=`rgba(255,250,235,${a})`;cx.beginPath();cx.arc(s.x*W,s.y*H,s.r*D,0,6.3);cx.fill()}
     for(const g of dust){g.x+=g.vx/60*speed;g.y+=g.vy/60*speed;if(g.y<-.05){g.y=1.05;g.x=R()}const a=(.25+.5*Math.abs(Math.sin(g.p+t*1.3)))*fade;const x=g.x*W,y=g.y*H,r=g.r*D*3;const gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,214,140,${a})`);gr.addColorStop(1,'rgba(255,214,140,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(x,y,r,0,6.3);cx.fill()}
