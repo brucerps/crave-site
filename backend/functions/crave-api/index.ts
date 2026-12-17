@@ -74,7 +74,10 @@ async function fulfil(orderId: string, paymentId: string): Promise<any> {
   const body = { ...p.body, _payment_id: paymentId }; TRUSTED.add(body);
   let res: any;
   try { res = await (await customer[p.action](body, p.phone)).json(); } catch (_e) { res = { ok: false, error: "Something went wrong" }; }
-  if (res.ok) { await db.from("crave_payments").update({ status: "paid", result: res, updated_at: new Date().toISOString() }).eq("id", p.id); return res; }
+  if (res.ok) { await db.from("crave_payments").update({ status: "paid", result: res, updated_at: new Date().toISOString() }).eq("id", p.id);
+    // payment receipt on WhatsApp (bookings, tickets, vouchers and memberships also get their own confirmation)
+    await wa(p.phone, "crave_payment_received", [body(inr(p.total ?? p.amount), String(p.label ?? p.action).slice(0, 60), paymentId)]);
+    return res; }
   const rf = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}/refund`, { method: "POST", headers: { Authorization: rzpAuth(), "Content-Type": "application/json" },
     body: JSON.stringify({ amount: p.total, notes: { reason: String(res.error ?? "").slice(0, 200) } }) }).catch(() => null);
   const refunded = !!rf?.ok;
@@ -121,6 +124,7 @@ async function expireInactive(phone: string) {
   const { data: bal } = await db.rpc("crave_points_balance", { p: phone });
   if ((bal ?? 0) > 0) await db.from("crave_points").insert({ phone, outlet: "crave", kind: "expire", points: -bal, bill_ref: "12 months inactive" });
 }
+const inr = (n: number) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const body = (...v: string[]) => ({ type: "body", parameters: v.map((text) => ({ type: "text", text })) });
 const qrHeader = (o: any) => ({ type: "header", parameters: [{ type: "image", image: { link: `${FN}/crave-qr?c=${o.id}&s=${o.secret}` } }] });
 async function confirmOrder(o: any) {
@@ -550,7 +554,11 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     const rate = tier?.crave_tiers.points_per_100 ?? POINTS_PER_100;
     const pts = Math.floor(amt / 100) * rate;
     if (pts > 0) await db.from("crave_points").insert({ phone, outlet: s.outlet, kind: "earn", bill_amount: amt, points: pts, bill_ref: ref, staff_id: s.id });
-    return out({ ok: true, earned: pts, rate, tier: tier?.crave_tiers.name ?? null, ...(await balances(phone)) });
+    const bal = await balances(phone);
+    if (s.outlet === "crave") { const { data: c } = await db.from("crave_customers").select("name").eq("phone", phone).maybeSingle();
+      // "Thank you for dining with us" receipt, like a movie-ticket message
+      await wa(phone, "crave_bill_thanks", [body(c?.name || "there", inr(amt), ref, String(pts), String(bal.points))]); }
+    return out({ ok: true, earned: pts, rate, tier: tier?.crave_tiers.name ?? null, ...bal });
   },
   async reverse_bill(b, s) {
     if (!["owner", "manager", "finance"].includes(s.role)) return fail("Only a manager can reverse points", 403);
