@@ -54,7 +54,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
   <div class="rev" id="prev">
     <div id="pwm"></div>
     <h1><span>Let</span> <span>the</span> <span>night</span> <em><span>pour.</span></em></h1>
-    <div class="gold" id="pgold"></div>
+    <div class="pgl" id="pgold"></div>
     <p id="psub">FOOD. DRINKS. EXPERIENCES.</p>
     <button class="enter" id="penter">Enter Crave</button>
   </div>
@@ -545,7 +545,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 #pour .rev h1 span{display:inline-block;opacity:0;transform:translateY(.35em);filter:blur(8px)}
 #pour .rev h1 em{font-style:italic;color:#e33a46}
 #pour .rev p{margin:2.4vh 0 0;font:500 clamp(10px,1vw,12px)/1 Montserrat,sans-serif;letter-spacing:.55em;color:#cdbb92;opacity:0;padding-left:.55em}
-#pour .rev .gold{width:0;height:1px;margin:3vh auto 0;background:linear-gradient(90deg,transparent,#c9a65e,transparent)}
+#pour .rev .pgl{width:0;height:1px;margin:3vh auto 0;background:linear-gradient(90deg,transparent,#c9a65e,transparent)}
 #pour .enter{pointer-events:auto;margin-top:4.4vh;position:relative;font:600 11px/1 Montserrat,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#0b0907;background:linear-gradient(180deg,#f3d58a,#c99a3f);border:0;border-radius:40px;padding:19px 34px 19px 38px;cursor:pointer;opacity:0;transform:translateY(12px);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;box-shadow:0 10px 40px rgba(201,154,63,.25)}
 #pour .enter:hover{box-shadow:0 14px 60px rgba(201,154,63,.45)}
 #pour .enter:focus-visible{outline:2px solid #f3d58a;outline-offset:4px}
@@ -557,6 +557,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 <script>
 (function(){
   const P=document.getElementById('pour');if(!P)return;
+  const PWMK=id=>`<span class="wmk" role="img" aria-label="The Crave Restobar"><span class="c"><span class="C">C</span><span class="rr">r<b class="th">The</b></span>a<span class="g"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#${id})"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span>e</span><span class="r"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span></span>`;
   const small=matchMedia('(max-width:700px)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MX=(id,q)=>`https://assets.mixkit.co/videos/${id}/${id}-${q}.mp4`;
   /* shots: [element, clip, start(s), rate] — all temporary stand-ins on black */
@@ -567,7 +568,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   const V=S.map(([id,src,t,r])=>{const v=document.querySelector('#'+id+' video');v.src=src;v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}},{once:true});v.dataset.r=r;return v});
   const shot=i=>document.getElementById(S[i][0]);
   const go=(i)=>{const v=V[i];v.playbackRate=+v.dataset.r;const p=v.play();if(p&&p.catch)p.catch(()=>{})};
-  const wm=document.getElementById('pwm');wm.innerHTML=typeof WMK==='function'?WMK('pw'):'';const W=wm.firstElementChild;
+  const wm=document.getElementById('pwm');wm.innerHTML=PWMK('pw');const W=wm.firstElementChild;
   const A=[],T=[];const an=(el,kf,o)=>{if(!el)return;const a=el.animate(kf,Object.assign({fill:'both',easing:'cubic-bezier(.4,0,.2,1)'},o));A.push(a);return a};
   const at=(ms,f)=>T.push(setTimeout(f,ms));
   const cap=(txt,d,dur)=>{const c=document.getElementById('pcap');at(d,()=>{c.textContent=txt});an(c,[{opacity:0,letterSpacing:'.8em'},{opacity:1,letterSpacing:'.5em',offset:.25},{opacity:1,offset:.75},{opacity:0}],{duration:dur,delay:d,fill:'none'})};
@@ -598,7 +599,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   an(shot(0),[{opacity:0},{opacity:1}],{duration:900,delay:250});
   an(shot(0),[{transform:'scale(1.35)'},{transform:'scale(1.15)'}],{duration:2600,delay:250,easing:'cubic-bezier(.3,0,.2,1)'});
   /* fallback for browsers without @property: open the mask with a style step */
-  let r0=0;const s1=shot(0);const step=()=>{if(r0<60&&!done){r0+=1.1;s1.style.setProperty('--r',r0+'%');requestAnimationFrame(step)}};at(250,()=>requestAnimationFrame(step));
+  let r0=0;const s1=shot(0);const step=()=>{if(r0<70&&!done){r0+=1.6;s1.style.setProperty('--r',r0+'%');requestAnimationFrame(step)}};at(250,()=>requestAnimationFrame(step));
   cap('THE CRAVE RESTOBAR · VIZAG',600,2200);
 
   /* SCENE 2 — THE IMPACT: ice hits crystal */
