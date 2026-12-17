@@ -481,10 +481,9 @@ const intro=$('#intro');
       an(wm,[{opacity:0,filter:'blur(14px)',transform:'scale(1.06)'},{opacity:1,filter:'blur(0)',transform:'scale(1)'}],{duration:T(900),delay:T(200)});
       /* 3. dive through the wine glass in the v into the site */
       const dive=T(1900);
-      setTimeout(()=>{if(id!==run)return;const g=wm.querySelector('.vg').getBoundingClientRect(),r=wm.getBoundingClientRect();
-        wm.style.transformOrigin=(g.left-r.left+g.width/2)+'px '+(g.top-r.top+g.height*.45)+'px';
-        an(wm,[{transform:'scale(1)',opacity:1},{transform:'scale(14)',opacity:1,offset:.7},{transform:'scale(30)',opacity:0}],{duration:T(1100),easing:'cubic-bezier(.7,0,.6,1)'});
-        an(intro,[{opacity:1},{opacity:0}],{duration:T(650),delay:T(450)});
+      setTimeout(()=>{if(id!==run)return;
+        an(wm,[{opacity:1,filter:'blur(0)',transform:'scale(1)'},{opacity:0,filter:'blur(10px)',transform:'scale(1.03)'}],{duration:T(950),easing:'cubic-bezier(.4,0,.2,1)'});
+        an(intro,[{opacity:1},{opacity:0}],{duration:T(700),delay:T(350)});
       },dive);
       timer=setTimeout(()=>{if(id!==run)return;live=false;intro.classList.add('gone');A.forEach(a=>a.cancel());A=[];wine.pause()},fast?1500:3000);
     }

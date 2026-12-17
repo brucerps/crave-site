@@ -56,7 +56,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
     <h1><span>Let</span> <span>the</span> <span>night</span> <em><span>pour.</span></em></h1>
     <div class="pgl" id="pgold"></div>
     <p id="psub">FOOD. DRINKS. EXPERIENCES.</p>
-    <button class="enter" id="penter">Enter Crave</button>
+    <button class="enter" id="penter">Enter Crave<i></i></button>
   </div>
   <div class="lb t"></div><div class="lb b"></div>
   <button class="skip" id="pskip">Skip</button>
@@ -503,10 +503,9 @@ const intro=$('#intro');
       an(wm,[{opacity:0,filter:'blur(14px)',transform:'scale(1.06)'},{opacity:1,filter:'blur(0)',transform:'scale(1)'}],{duration:T(900),delay:T(200)});
       /* 3. dive through the wine glass in the v into the site */
       const dive=T(1900);
-      setTimeout(()=>{if(id!==run)return;const g=wm.querySelector('.vg').getBoundingClientRect(),r=wm.getBoundingClientRect();
-        wm.style.transformOrigin=(g.left-r.left+g.width/2)+'px '+(g.top-r.top+g.height*.45)+'px';
-        an(wm,[{transform:'scale(1)',opacity:1},{transform:'scale(14)',opacity:1,offset:.7},{transform:'scale(30)',opacity:0}],{duration:T(1100),easing:'cubic-bezier(.7,0,.6,1)'});
-        an(intro,[{opacity:1},{opacity:0}],{duration:T(650),delay:T(450)});
+      setTimeout(()=>{if(id!==run)return;
+        an(wm,[{opacity:1,filter:'blur(0)',transform:'scale(1)'},{opacity:0,filter:'blur(10px)',transform:'scale(1.03)'}],{duration:T(950),easing:'cubic-bezier(.4,0,.2,1)'});
+        an(intro,[{opacity:1},{opacity:0}],{duration:T(700),delay:T(350)});
       },dive);
       timer=setTimeout(()=>{if(id!==run)return;live=false;intro.classList.add('gone');A.forEach(a=>a.cancel());A=[];wine.pause()},fast?1500:3000);
     }
@@ -546,13 +545,16 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 #pour .rev h1 em{font-style:italic;color:#e33a46}
 #pour .rev p{margin:2.4vh 0 0;font:500 clamp(10px,1vw,12px)/1 Montserrat,sans-serif;letter-spacing:.55em;color:#cdbb92;opacity:0;padding-left:.55em}
 #pour .rev .pgl{width:0;height:1px;margin:3vh auto 0;background:linear-gradient(90deg,transparent,#c9a65e,transparent)}
-#pour .enter{pointer-events:auto;margin-top:4.4vh;position:relative;font:600 11px/1 Montserrat,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#0b0907;background:linear-gradient(180deg,#f3d58a,#c99a3f);border:0;border-radius:40px;padding:19px 34px 19px 38px;cursor:pointer;opacity:0;transform:translateY(12px);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;box-shadow:0 10px 40px rgba(201,154,63,.25)}
-#pour .enter:hover{box-shadow:0 14px 60px rgba(201,154,63,.45)}
-#pour .enter:focus-visible{outline:2px solid #f3d58a;outline-offset:4px}
+#pour .enter{pointer-events:auto;margin-top:5vh;position:relative;display:inline-flex;align-items:center;gap:18px;background:none;border:0;padding:14px 4px;cursor:pointer;color:#f4ecdc;font:500 11px/1 Montserrat,sans-serif;letter-spacing:.48em;text-transform:uppercase;opacity:0}
+#pour .enter i{position:relative;display:block;width:56px;height:1px;background:rgba(201,166,94,.9);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+#pour .enter i::after{content:"";position:absolute;right:0;top:-3px;width:7px;height:7px;border-top:1px solid #c9a65e;border-right:1px solid #c9a65e;transform:rotate(45deg)}
+#pour .enter::after{content:"";position:absolute;left:4px;right:calc(56px + 22px);bottom:4px;height:1px;background:linear-gradient(90deg,#c9a65e,transparent);transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+#pour .enter:hover i{width:92px}#pour .enter:hover::after{transform:scaleX(1)}#pour .enter:hover{color:#fff}
+#pour .enter:focus-visible{outline:1px solid #c9a65e;outline-offset:8px}
 #pour .skip{position:absolute;right:22px;top:calc(9vh + 14px);z-index:8;font:600 9px/1 Montserrat,sans-serif;letter-spacing:.35em;color:rgba(244,236,220,.4);background:none;border:0;cursor:pointer;padding:8px;text-transform:uppercase}
 #pour .skip:hover{color:#f4ecdc}
 #pour .temp{position:absolute;left:14px;bottom:10px;z-index:8;font:500 9px/1 Montserrat,sans-serif;letter-spacing:.12em;color:rgba(244,236,220,.35)}
-@media (max-width:700px){#pour .lb{height:6vh}#pour .cap{bottom:10vh;letter-spacing:.35em}#pour .enter{padding:17px 26px 17px 30px}}
+@media (max-width:700px){#pour .lb{height:6vh}#pour .cap{bottom:10vh;letter-spacing:.35em}#pour .enter{letter-spacing:.38em}}
 </style>
 <script>
 (function(){
@@ -561,11 +563,11 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   const small=matchMedia('(max-width:700px)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MX=(id,q)=>`https://assets.mixkit.co/videos/${id}/${id}-${q}.mp4`;
   /* shots: [element, clip, start(s), rate] — all temporary stand-ins on black */
-  const S=[['ps1',MX(22734,small?'720':'1080'),1.2,.55],   // the darkness: first drop from the bottle
-           ['ps2',MX(47221,'720'),0.4,.6],                  // the impact: ice falls into crystal
-           ['ps3',MX(9418,'720'),2.0,.55],                   // the perfect pour: ice, citrus, liquid on black
-           ['ps4',MX(22733,small?'720':'1080'),2.5,.6]];     // through the glass
-  const V=S.map(([id,src,t,r])=>{const v=document.querySelector('#'+id+' video');v.src=src;v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}},{once:true});v.dataset.r=r;return v});
+  const S=[['ps1','',0,1],   // the darkness: first drop from the bottle
+           ['ps2','',0,1],                  // the impact: ice falls into crystal
+           ['ps3','',0,1],                   // the perfect pour: ice, citrus, liquid on black
+           ['ps4',MX(22733,small?'720':'1080'),2.0,.8]];     // through the glass
+  const V=S.map(([id,src,t,r])=>{const v=document.querySelector('#'+id+' video');if(src)v.src=src;v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}},{once:true});v.dataset.r=r;return v});
   const shot=i=>document.getElementById(S[i][0]);
   const go=(i)=>{const v=V[i];v.playbackRate=+v.dataset.r;const p=v.play();if(p&&p.catch)p.catch(()=>{})};
   const wm=document.getElementById('pwm');wm.innerHTML=PWMK('pw');const W=wm.firstElementChild;
@@ -585,42 +587,21 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   const reveal=(d)=>{
     const R=document.getElementById('prev');
     an(W,[{opacity:0,filter:'blur(18px)',transform:'scale(1.12)'},{opacity:1,filter:'blur(0)',transform:'scale(1)'}],{duration:1500,delay:d,easing:'cubic-bezier(.2,.7,.2,1)'});
-    R.querySelectorAll('h1 span').forEach((s,i)=>an(s,[{opacity:0,transform:'translateY(.35em)',filter:'blur(8px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:1100,delay:d+900+i*150,easing:'cubic-bezier(.2,.7,.2,1)'}));
-    an(document.getElementById('pgold'),[{width:'0'},{width:'min(240px,50vw)'}],{duration:1300,delay:d+1700});
-    an(document.getElementById('psub'),[{opacity:0,letterSpacing:'.9em'},{opacity:1,letterSpacing:'.55em'}],{duration:1400,delay:d+1900});
-    an(document.getElementById('penter'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:900,delay:d+2500});
-    at(d+3400,()=>{const b=document.getElementById('penter');b.style.opacity=1;b.style.transform='none';A.forEach(a=>{if(a.effect&&a.effect.target===b)a.cancel()})});
+    R.querySelectorAll('h1 span').forEach((s,i)=>an(s,[{opacity:0,transform:'translateY(.35em)',filter:'blur(8px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:900,delay:d+700+i*110,easing:'cubic-bezier(.2,.7,.2,1)'}));
+    an(document.getElementById('pgold'),[{width:'0'},{width:'min(240px,50vw)'}],{duration:1100,delay:d+1250});
+    an(document.getElementById('psub'),[{opacity:0,letterSpacing:'.9em'},{opacity:1,letterSpacing:'.55em'}],{duration:1100,delay:d+1400});
+    an(document.getElementById('penter'),[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:900,delay:d+1800});
+    at(d+2700,()=>{const b=document.getElementById('penter');b.style.opacity=1;b.style.transform='none';A.forEach(a=>{if(a.effect&&a.effect.target===b)a.cancel()})});
   };
 
   if(reduce){shot(3).style.opacity=1;go(3);P.classList.add('open');reveal(0);return}
 
-  /* SCENE 1 — THE DARKNESS: black, a light finds a single falling drop */
-  go(0);
-  an(shot(0),[{opacity:0},{opacity:1}],{duration:900,delay:250});
-  an(shot(0),[{transform:'scale(1.35)'},{transform:'scale(1.15)'}],{duration:2600,delay:250,easing:'cubic-bezier(.3,0,.2,1)'});
-  /* fallback for browsers without @property: open the mask with a style step */
-  let r0=0;const s1=shot(0);const step=()=>{if(r0<70&&!done){r0+=1.6;s1.style.setProperty('--r',r0+'%');requestAnimationFrame(step)}};at(250,()=>requestAnimationFrame(step));
-  cap('THE CRAVE RESTOBAR · VIZAG',600,2200);
-
-  /* SCENE 2 — THE IMPACT: ice hits crystal */
-  at(2700,()=>go(1));
-  flash(2850);
-  an(shot(0),[{opacity:1},{opacity:0}],{duration:120,delay:2900});
-  an(shot(1),[{opacity:0,transform:'scale(1.18) rotate(-1.5deg)'},{opacity:1,transform:'scale(1.32) rotate(0deg)',offset:.08},{opacity:1,transform:'scale(1.08) rotate(.5deg)'}],{duration:2500,delay:2900,easing:'cubic-bezier(.2,.6,.2,1)'});
-
-  /* SCENE 3 — THE PERFECT POUR: dark, citrus and ice, light through crystal */
-  at(5000,()=>go(2));
-  an(shot(1),[{opacity:1},{opacity:0}],{duration:700,delay:5300});
-  an(shot(2),[{opacity:0,transform:'scale(1.05)'},{opacity:1,transform:'scale(1.12)',offset:.25},{opacity:1,transform:'scale(1.28)'}],{duration:3000,delay:5300,easing:'linear'});
-  an(document.getElementById('pstreak'),[{opacity:0,transform:'translateX(-60%)'},{opacity:1,offset:.3},{opacity:1,offset:.7},{opacity:0,transform:'translateX(55%)'}],{duration:2200,delay:5900,easing:'cubic-bezier(.5,0,.3,1)',fill:'none'});
-  cap('LET THE NIGHT POUR',6000,2200);
-
-  /* SCENE 4 — THE BRAND REVEAL: the camera moves through the glass into the logo */
-  at(7700,()=>go(3));
-  an(shot(2),[{opacity:1,transform:'scale(1.28)',filter:'blur(0)'},{opacity:0,transform:'scale(2.6)',filter:'blur(14px)'}],{duration:1300,delay:8200,easing:'cubic-bezier(.7,0,.6,1)'});
-  an(shot(3),[{opacity:0,transform:'scale(1.6)',filter:'blur(16px) brightness(.4)'},{opacity:.55,transform:'scale(1.15)',filter:'blur(3px) brightness(.38)'}],{duration:1800,delay:8600,easing:'cubic-bezier(.2,.7,.2,1)'});
-  at(8900,()=>P.classList.add('open'));
-  reveal(9100);
+  /* THE POUR — starts at once: red wine on black, the sign rises from behind it */
+  go(3);
+  an(shot(3),[{opacity:0,transform:'scale(1.12)'},{opacity:1,transform:'scale(1.04)'}],{duration:1600,easing:'cubic-bezier(.2,.7,.2,1)'});
+  an(shot(3),[{filter:'brightness(1)'},{filter:'brightness(.42) blur(2px)'}],{duration:1400,delay:1500});
+  at(300,()=>P.classList.add('open'));
+  reveal(250);
 })();
 </script>
 <!-- ===== /opening ===== -->
