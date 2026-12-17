@@ -513,7 +513,7 @@ const intro=$('#intro');
   intro.addEventListener('click',()=>finish(false));
   if(document.getElementById('pour')){live=false;intro.classList.add('gone')}else play(false);
   let last=location.hash||'#home';
-  addEventListener('hashchange',()=>{const h=location.hash||'#home';if(h===last)return;last=h;play(true)});
+  /* no opening on page changes: pages switch directly */
 })();
 }
 </script>
