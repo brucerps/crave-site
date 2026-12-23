@@ -81,6 +81,7 @@ const book=()=>`<section class="os"><div class="wrap">${head('Save your spot','B
 <div class="grid2"><form class="box" id="bk" novalidate>
 <div class="row2"><div><label class="lbl" for="bkd">Date</label><input type="date" id="bkd"></div><div><label class="lbl" for="bkg">Guests</label><input type="number" id="bkg" min="1" max="20" value="4" inputmode="numeric"></div></div>
 <label class="lbl">Time</label><div class="chips" id="bks"></div>
+<a class="f3d" id="bk3d" href="/nightmap.html"><img src="img/nightmap.jpg" alt="The Crave floor in 3D" loading="lazy" width="1100" height="700"><span class="f3t"><i>New</i><b>Walk the floor in 3D</b><em>See the DJ, bar and every table live, then pick yours</em></span><span class="f3a">⟶</span></a>
 <label class="lbl">Choose your table</label><div class="floor" id="bkf"><p class="sm">Loading the floor…</p></div>
 <div class="tlegend"><span><i class="lg-free"></i>Available</span><span><i class="lg-taken"></i>Booked</span><span><i class="lg-sel"></i>Your pick</span></div>
 <div class="row2"><div><label class="lbl" for="bkn">Name on the booking</label><input id="bkn" autocomplete="name" maxlength="40"></div><div><label class="lbl" for="bke2">Email (optional)</label><input id="bke2" type="email" autocomplete="email" maxlength="120" placeholder="Get the ticket by email too"></div></div>
@@ -89,6 +90,7 @@ const book=()=>`<section class="os"><div class="wrap">${head('Save your spot','B
 function mountBook(){showMode();
   const st={date:today(),slot:'9 PM',table:null,tables:[]};const d=$('#bkd');d.min=today();d.value=st.date;
   if(SES&&SES.name)$('#bkn').value=SES.name;
+  {const a=$('#bk3d');if(a)a.addEventListener('click',()=>{a.href='/nightmap.html?d='+encodeURIComponent(st.date||'')+'&s='+encodeURIComponent(st.slot||'')})}
   try{const p=JSON.parse(sessionStorage.getItem('crave-book')||'null');if(p){Object.assign(st,p);d.value=st.date;$('#bkg').value=p.guests||4;sessionStorage.removeItem('crave-book')}}catch(e){}
   const slotStart=(d,s)=>{const [y,m,dd]=d.split('-').map(Number);const [h,ap]=s.split(' ');let hr=+h%12+(ap==='PM'?12:0);const t=new Date(y,m-1,dd,hr);if(ap==='AM')t.setDate(t.getDate()+1);return t};
   const drawSlots=()=>cfg().then(c=>{const list=c.slots||['7 PM','8 PM','9 PM','10 PM','11 PM'];const past=s=>slotStart(st.date,s)<new Date();if(past(st.slot)){const nx=list.find(x=>!past(x));if(nx)st.slot=nx}
@@ -122,7 +124,7 @@ function mountBook(){showMode();
 }
 
 /* ---------- event tickets ---------- */
-const passes=()=>`<section class="os"><div class="wrap">${head('Nights at Crave','Event tickets','Book your entry like a movie ticket. Pay, and your ticket QR with a code lands on WhatsApp. One QR covers your whole group.')}
+const passes=()=>`<section class="os"><div class="wrap">${head('Nights at Crave','Event tickets','Book your entry like a movie ticket. Pay, and your ticket QR with a code lands on WhatsApp. One QR covers your whole group.')}<p class="f3l"><a href="/nightmap.html">See the venue in 3D ⟶</a></p>
 <div class="grid2"><div id="evl"><p class="sm">Loading events…</p></div><div class="box" id="evr"><h3>Your tickets</h3><p class="sm">Pick an event to continue.</p></div></div></div></section>${foot()}`;
 function mountPasses(){showMode();let EV=[];
   const render=async()=>{const j=await api('events');if(!j.ok){$('#evl').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}EV=j.events;

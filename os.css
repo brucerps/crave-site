@@ -218,3 +218,17 @@
 @media(max-width:700px){.evx .sh{background:linear-gradient(0deg,rgba(0,0,0,.95) 35%,rgba(0,0,0,.55) 75%,rgba(0,0,0,.65))}.evx .in{justify-content:flex-end}
  .evl a{grid-template-columns:56px 1fr auto;gap:14px}.evl .go{display:none}.evl .dt b{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.evx .ph img{animation:none}.evx .ph img:first-child{opacity:1}}
+
+/* 3D floor entry */
+.f3d{position:relative;display:block;margin:4px 0 14px;border-radius:16px;overflow:hidden;border:1px solid rgba(201,166,94,.35);text-decoration:none;color:#f4ecdc;aspect-ratio:16/7;background:#050403;isolation:isolate}
+.f3d img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02);transition:transform 1.2s cubic-bezier(.2,.8,.2,1);filter:saturate(1.05)}
+.f3d::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,4,3,.92) 0%,rgba(5,4,3,.55) 45%,rgba(5,4,3,.1) 100%);z-index:1}
+.f3d:hover img{transform:scale(1.07)}
+.f3t{position:absolute;left:22px;bottom:20px;z-index:2;display:flex;flex-direction:column;gap:6px;max-width:70%}
+.f3t i{font:600 9px/1 Montserrat,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#0b0907;background:linear-gradient(180deg,#f3d58a,#c99a3f);padding:6px 9px;border-radius:20px;align-self:flex-start;font-style:normal}
+.f3t b{font:500 clamp(20px,2.4vw,28px)/1.1 'Playfair Display',Georgia,serif}
+.f3t em{font:400 12px/1.4 Montserrat,sans-serif;color:#cdbb92;font-style:normal}
+.f3a{position:absolute;right:20px;bottom:20px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(243,213,138,.6);display:grid;place-items:center;color:#f3d58a;transition:all .35s}
+.f3d:hover .f3a{background:#f3d58a;color:#0b0907}
+.f3l{margin:-6px 0 18px}.f3l a{font:600 10px/1 Montserrat,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#f3d58a;text-decoration:none;border-bottom:1px solid rgba(201,166,94,.5);padding-bottom:6px}
+@media (max-width:700px){.f3d{aspect-ratio:16/10}.f3t{left:16px;bottom:16px;max-width:78%}.f3a{right:14px;bottom:16px;width:38px;height:38px}}
