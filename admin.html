@@ -260,16 +260,16 @@ wallet:()=>`<div class="card"><h2>Charge a wallet</h2><p class="sm">Ask the gues
   <p class="err" id="te"></p><button class="btn">Add to wallet</button></form><div id="tres"></div></div>`,
 orders:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Table orders</h2><div class="chips" id="ofil"><button class="chip" data-f="open" aria-pressed="true">Open</button><button class="chip" data-f="all" aria-pressed="false">Tonight</button></div></div><p class="sm">Orders from the table QR menu. Refreshes every 10 seconds and beeps for new ones.</p><div id="ol" style="margin-top:12px"></div></div>`,
 qrs:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Table QR codes</h2><button class="btn o" style="width:auto;margin:0" onclick="window.print()">Print</button></div><p class="sm">Print and put one on each table. Guests scan it to open the menu and order for that table.</p><div id="ql" class="qgrid"></div></div>`,
-broadcast:()=>`<div class="card"><h2>WhatsApp broadcast</h2><p class="sm">Send a message with a photo to an Excel list of numbers, or to guests who opted in. It goes from Crave’s WhatsApp number using a Meta-approved Marketing template. People who reply STOP are skipped automatically.</p>
+broadcast:()=>`<div class="card"><h2>WhatsApp broadcast</h2><p class="sm">Send a message with a photo or video to an Excel list of numbers, or to guests who opted in. It goes from Crave’s WhatsApp number using a Meta-approved Marketing template. People who reply STOP are skipped automatically.</p>
   <form id="bcf" novalidate>
   <label>Send to</label><div class="chips" id="bcsrc" style="margin-top:6px"><button type="button" class="chip" data-src="file" aria-pressed="true">Excel / CSV list</button><button type="button" class="chip" data-src="db" aria-pressed="false">Crave guests (opted in)</button></div>
   <div id="bcfile" style="margin-top:10px"><label for="bcx">Excel or CSV file</label><input id="bcx" type="file" accept=".xlsx,.xls,.csv"><p class="sm" style="margin-top:6px">One row per person. A column called <b>Phone</b> (or Mobile / Number / WhatsApp) and, if you have it, <b>Name</b>.</p></div>
   <div id="bcdb" hidden style="margin-top:10px"><label for="bca">Which guests</label><select id="bca"><option value="all">Everyone opted in</option><option value="members">Members only</option><option value="visited30">Visited in the last 30 days</option></select></div>
   <p class="sm" id="bcc" style="margin-top:8px"></p>
-  <label for="bcp" style="margin-top:12px">Photo (optional, JPG or PNG under 5 MB)</label><input id="bcp" type="file" accept="image/jpeg,image/png"><img id="bcpv" alt="" hidden style="max-width:220px;border-radius:10px;margin-top:8px">
+  <label for="bcp" style="margin-top:12px">Photo or video (optional: JPG/PNG under 5 MB, or MP4 under 16 MB)</label><input id="bcp" type="file" accept="image/jpeg,image/png,video/mp4"><img id="bcpv" alt="" hidden style="max-width:220px;border-radius:10px;margin-top:8px"><video id="bcvv" hidden controls muted playsinline style="max-width:220px;border-radius:10px;margin-top:8px"></video>
   <label for="bcm" style="margin-top:12px">Message</label><textarea id="bcm" rows="4" maxlength="900" placeholder="Techno Friday this week with DJ Arjun. Ladies free till 10 PM. Book your table on thecraverestobar.in"></textarea>
-  <label for="bct" style="margin-top:12px">Template name</label><input id="bct" placeholder="crave_update_photo">
-  <p class="sm" style="margin-top:6px">Templates: <b>crave_update_photo</b> (with photo) or <b>crave_update</b> (text only). Line breaks become “ · ”.</p>
+  <label for="bct" style="margin-top:12px">Template name</label><input id="bct" placeholder="crave_party_invite">
+  <p class="sm" style="margin-top:6px">Templates: <b>crave_photo_update</b> (with photo), <b>crave_video_update</b> (with video) or <b>crave_party_invite</b> (text only). Leave it empty and the right one is picked for you. Line breaks become “ · ”.</p>
   <div class="box" id="bcpre" style="margin-top:12px;white-space:pre-wrap" hidden></div>
   <p class="err" id="bce"></p><button class="btn" id="bcgo">Send broadcast</button></form><div id="bcr"></div></div>`,
 manage:()=>`<div class="card"><h2>Manage</h2><p class="sm">Change the menu, events, tables, vouchers, offers, memberships and outlet names. Changes go live on the website straight away.</p><div class="chips" id="mchips" style="margin-top:12px">${[['menu','Menu'],['events','Events'],['tables','Tables'],['vouchers','Cover & vouchers'],['offers','Offers'],['tiers','Memberships'],['outlets','Outlets']].map(([k,l],i)=>`<button class="chip" data-ent="${k}" aria-pressed="${i===0}">${l}</button>`).join('')}</div></div><div id="mbody"></div>`,
@@ -339,7 +339,7 @@ orders(){let f='open',seen=null,timer=null;const beep=()=>{try{const a=new Audio
   load();timer=setInterval(load,10000)},
 qrs(){(async()=>{const j=await api('table_qrs');if(!j.ok){$('#ql').innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
   $('#ql').innerHTML=j.tables.map(t=>`<div class="qcard"><img src="${API.replace('crave-api','crave-qr')}?table=${encodeURIComponent(t.no)}&k=${encodeURIComponent(t.qr_secret)}" alt="QR for table ${esc(t.no)}" loading="lazy"><b>Table ${esc(t.no)}</b><span>Scan to see the menu & order</span></div>`).join('')})()},
-broadcast(){let src='file',list=[],photo=null,stop=false;
+broadcast(){let src='file',list=[],photo=null,video=null,stop=false;
   const show=()=>{const m=$('#bcm').value.trim().replace(/\s*\n+\s*/g,' · ');const pv=$('#bcpre');pv.hidden=!m;pv.textContent=m?`Hi ${(list[0]&&list[0].name)||'Ravi'}, ${m}`:''};
   const setCount=(txt)=>{$('#bcc').textContent=txt};
   const norm=v=>{const d=String(v??'').replace(/\D/g,'').slice(-10);return /^[6-9]\d{9}$/.test(d)?d:null};
@@ -357,22 +357,23 @@ broadcast(){let src='file',list=[],photo=null,stop=false;
     const seen=new Set();let bad=0,dup=0;
     for(const r of rows.slice(start)){const p=norm(r[pc]);if(!p){if(String(r[pc]).trim())bad++;continue}if(seen.has(p)){dup++;continue}seen.add(p);list.push({phone:p,name:nc>=0?String(r[nc]).trim().slice(0,40):''})}
     setCount(`${list.length} valid numbers${bad?` · ${bad} invalid skipped`:''}${dup?` · ${dup} duplicates removed`:''}.`);show()};
-  $('#bcp').onchange=()=>{const f=$('#bcp').files[0];photo=null;$('#bcpv').hidden=true;$('#bce').textContent='';if(!f)return;
-    if(!/^image\/(jpeg|png)$/.test(f.type)){$('#bce').textContent='Use a JPG or PNG photo';return}if(f.size>5*1024*1024){$('#bce').textContent='Photo must be under 5 MB';return}
-    photo=f;$('#bcpv').src=URL.createObjectURL(f);$('#bcpv').hidden=false;if(!$('#bct').value)$('#bct').placeholder='crave_update_photo'};
+  $('#bcp').onchange=()=>{const f=$('#bcp').files[0];photo=null;video=null;$('#bcpv').hidden=true;$('#bcvv').hidden=true;$('#bce').textContent='';if(!f){$('#bct').placeholder='crave_party_invite';return}
+    if(f.type==='video/mp4'){if(f.size>16*1024*1024){$('#bce').textContent='Video must be under 16 MB';return}video=f;$('#bcvv').src=URL.createObjectURL(f);$('#bcvv').hidden=false;$('#bct').placeholder='crave_video_update';return}
+    if(!/^image\/(jpeg|png)$/.test(f.type)){$('#bce').textContent='Use a JPG/PNG photo or an MP4 video';return}if(f.size>5*1024*1024){$('#bce').textContent='Photo must be under 5 MB';return}
+    photo=f;$('#bcpv').src=URL.createObjectURL(f);$('#bcpv').hidden=false;$('#bct').placeholder='crave_photo_update'};
   $('#bcm').oninput=show;
   $('#bcf').onsubmit=async e=>{e.preventDefault();const er=$('#bce');er.textContent='';
-    const text=$('#bcm').value.trim().replace(/\s*\n+\s*/g,' · ');const tpl=($('#bct').value.trim()||(photo?'crave_update_photo':'crave_update')).toLowerCase();
+    const text=$('#bcm').value.trim().replace(/\s*\n+\s*/g,' · ');const tpl=($('#bct').value.trim()||(video?'crave_video_update':photo?'crave_photo_update':'crave_party_invite')).toLowerCase();
     if(!list.length){er.textContent=src==='file'?'Choose the Excel or CSV file first':'Nobody in this audience yet';return}if(!text){er.textContent='Write the message';return}
     if(!confirm(`Send this WhatsApp to ${list.length} ${list.length===1?'person':'people'} now?`))return;
-    const go=$('#bcgo');go.disabled=true;stop=false;let image_url='';
-    if(photo){go.textContent='Uploading photo…';const data=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.readAsDataURL(photo)});
-      const u=await api('media_upload',{type:photo.type,data});if(!u.ok){er.textContent=u.error;go.disabled=false;go.textContent='Send broadcast';return}image_url=u.url}
+    const go=$('#bcgo');go.disabled=true;stop=false;let image_url='',video_url='';const media=video||photo;
+    if(media){go.textContent=video?'Uploading video…':'Uploading photo…';const data=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.readAsDataURL(media)});
+      const u=await api('media_upload',{type:media.type,data});if(!u.ok){er.textContent=u.error;go.disabled=false;go.textContent='Send broadcast';return}if(video)video_url=u.url;else image_url=u.url}
     const label=(src==='file'?'Excel: '+($('#bcx').files[0]||{}).name:'Guests: '+$('#bca').value).slice(0,60);
     let sent=0,failed=0,skipped=0,errs=[];
     $('#bcr').innerHTML=`<div class="box" style="margin-top:14px"><p id="bcprog">Starting…</p><div class="pbar"><i id="bcbar" style="width:0%"></i></div><button class="btn o" id="bcstop" style="width:auto;margin-top:10px">Stop</button></div>`;
     $('#bcstop').onclick=()=>{stop=true};
-    for(let i=0;i<list.length&&!stop;i+=40){const j=await api('broadcast_send',{template:tpl,text,image_url,list:list.slice(i,i+40),label});
+    for(let i=0;i<list.length&&!stop;i+=40){const j=await api('broadcast_send',{template:tpl,text,image_url,video_url,list:list.slice(i,i+40),label});
       if(!j.ok){er.textContent=j.error;break}sent+=j.sent;failed+=j.failed;skipped+=j.skipped;errs.push(...(j.errors||[]));
       const done=Math.min(i+40,list.length);$('#bcprog').textContent=`Sending… ${done} of ${list.length}`;$('#bcbar').style.width=(done/list.length*100)+'%'}
     go.disabled=false;go.textContent='Send broadcast';

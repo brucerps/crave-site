@@ -652,10 +652,11 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
   },
   async media_upload(b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager can upload", 403);
-    const type = String(b.type ?? ""); if (!["image/jpeg", "image/png"].includes(type)) return fail("Use a JPG or PNG photo");
-    let bytes: Uint8Array; try { bytes = Uint8Array.from(atob(String(b.data ?? "")), (c) => c.charCodeAt(0)); } catch { return fail("Could not read the photo"); }
-    if (bytes.length < 100 || bytes.length > 5 * 1024 * 1024) return fail("Photo must be under 5 MB");
-    const path = `broadcast/${today()}-${rand(8)}.${type === "image/png" ? "png" : "jpg"}`;
+    const type = String(b.type ?? ""); if (!["image/jpeg", "image/png", "video/mp4"].includes(type)) return fail("Use a JPG/PNG photo or an MP4 video");
+    const isVid = type === "video/mp4";
+    let bytes: Uint8Array; try { bytes = Uint8Array.from(atob(String(b.data ?? "")), (c) => c.charCodeAt(0)); } catch { return fail("Could not read the file"); }
+    if (bytes.length < 100 || bytes.length > (isVid ? 16 : 5) * 1024 * 1024) return fail(isVid ? "Video must be under 16 MB" : "Photo must be under 5 MB");
+    const path = `broadcast/${today()}-${rand(8)}.${isVid ? "mp4" : type === "image/png" ? "png" : "jpg"}`;
     const { error } = await db.storage.from("crave-media").upload(path, bytes, { contentType: type, upsert: false });
     if (error) return fail("Upload failed. Try again", 500);
     return out({ ok: true, url: db.storage.from("crave-media").getPublicUrl(path).data.publicUrl });
@@ -674,8 +675,10 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (!WA_ON()) return fail("WhatsApp is not connected yet");
     const tpl = clean(b.template, 60).toLowerCase(); if (!/^[a-z0-9_]{3,60}$/.test(tpl)) return fail("Enter the approved template name");
     const text = clean(b.text, 900); if (!text) return fail("Write the message");
-    const img = String(b.image_url ?? "");
-    if (img && !img.startsWith(Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/crave-media/")) return fail("Upload the photo again");
+    const img = String(b.image_url ?? ""), vid = String(b.video_url ?? "");
+    const MEDIA = Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/crave-media/";
+    if (img && !img.startsWith(MEDIA)) return fail("Upload the photo again");
+    if (vid && !vid.startsWith(MEDIA)) return fail("Upload the video again");
     const list = (Array.isArray(b.list) ? b.list : []).slice(0, 40).map((x: any) => ({ p: phoneOf(x?.phone), n: clean(x?.name, 40) }));
     const ps = list.map((x: any) => x.p).filter(Boolean) as string[];
     const { data: outs } = ps.length ? await db.from("crave_wa_optouts").select("phone").in("phone", ps) : { data: [] };
@@ -684,7 +687,8 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     for (const x of list) {
       if (!x.p || blocked.has(x.p)) { skipped++; continue; }
       const comps: unknown[] = [];
-      if (img) comps.push({ type: "header", parameters: [{ type: "image", image: { link: img } }] });
+      if (vid) comps.push({ type: "header", parameters: [{ type: "video", video: { link: vid } }] });
+      else if (img) comps.push({ type: "header", parameters: [{ type: "image", image: { link: img } }] });
       comps.push(body(x.n || "there", text));
       const r = await wa(x.p, tpl, comps, 1);
       if (r.status === "sent") sent++; else { failed++; if (errors.length < 3) errors.push(`${x.p}: ${String(r.response?.error?.message ?? "failed").slice(0, 120)}`); }
