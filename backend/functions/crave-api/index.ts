@@ -25,6 +25,8 @@ async function sha(s: string) { const h = await crypto.subtle.digest("SHA-256", 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const FN = Deno.env.get("SUPABASE_URL")! + "/functions/v1";
 const WA_ON = () => !!(Deno.env.get("WA_TOKEN") && Deno.env.get("WA_PHONE_ID"));
+// Login codes go on WhatsApp only once the crave_login_otp template is approved (needs Business Verification): set OTP_VIA_WA=1 then.
+const OTP_WA = () => WA_ON() && Deno.env.get("OTP_VIA_WA") === "1";
 const PAY_ON = () => !!(Deno.env.get("RAZORPAY_KEY_ID") && Deno.env.get("RAZORPAY_KEY_SECRET"));
 const SLOTS = ["7 PM", "8 PM", "9 PM", "10 PM", "11 PM", "12 AM", "1 AM"];
 const LIVE = () => Deno.env.get("CRAVE_LIVE") === "1"; // launch gate: no test OTPs, no simulated payments
@@ -244,13 +246,13 @@ const pub: Record<string, (b: any, req: Request) => Promise<Response>> = {
     if (await cnt("ip", ip, 1440) >= 40) return fail("Too many OTP requests from this network today", 429);
     const { count: hour } = await db.from("crave_otps").select("id", { count: "exact", head: true }).gte("created_at", new Date(now - 3600e3).toISOString());
     if ((hour ?? 0) >= 400) { await alert("otp_abuse", "Site-wide OTP limit hit (400 in an hour). Logins paused for a few minutes; possible bot attack"); return fail("Logins are busy right now. Please try again in a few minutes", 429); }
-    if (!WA_ON() && LIVE()) return fail("Login is being switched on. Please try again shortly", 503);
+    if (!OTP_WA() && LIVE()) return fail("Login is being switched on. Please try again shortly", 503);
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     await db.from("crave_otps").insert({ phone, ip, code_hash: await sha("otp:" + phone + ":" + code), expires_at: new Date(now + 10 * 60e3).toISOString() });
     // crave_login_otp (Authentication category, copy-code button): {{1}} is your Crave login code.
-    const r = await wa(phone, "crave_login_otp", [body(code), { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] }]);
-    if (WA_ON() && r.status !== "sent") return fail("Could not send the OTP on WhatsApp. Check the number has WhatsApp, or call 96769 66574", 502);
-    return out({ ok: true, sent: r.status === "sent", ...(!WA_ON() && !LIVE() ? { test_otp: code } : {}) });
+    const r = OTP_WA() ? await wa(phone, "crave_login_otp", [body(code), { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] }]) : { status: "skipped", response: null };
+    if (OTP_WA() && r.status !== "sent") return fail("Could not send the OTP on WhatsApp. Check the number has WhatsApp, or call 96769 66574", 502);
+    return out({ ok: true, sent: r.status === "sent", ...(!OTP_WA() && !LIVE() ? { test_otp: code } : {}) });
   },
   async otp_verify(b) {
     const phone = phoneOf(b.phone); if (!phone) return fail("Enter a valid mobile number");
