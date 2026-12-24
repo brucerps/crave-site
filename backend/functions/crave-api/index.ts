@@ -128,8 +128,10 @@ const inr = (n: number) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const body = (...v: string[]) => ({ type: "body", parameters: v.map((text) => ({ type: "text", text })) });
 const qrHeader = (o: any) => ({ type: "header", parameters: [{ type: "image", image: { link: `${FN}/crave-qr?c=${o.id}&s=${o.secret}` } }] });
 async function confirmOrder(o: any) {
-  // crave_table_booked: Hi {{1}}, welcome to Crave! Your table is booked for {{2}} at {{3}}. Table no: {{4}} ({{5}} guests). Booking code: {{6}}. Show this QR at the entrance.
-  // crave_ticket_confirmed: Hi {{1}}, your {{2}} for {{3}} on {{4}} are confirmed. Ticket code: {{5}}. Show this QR at the entrance. See you on the dance floor!
+  // crave_table_booked (Utility, image header): Hi {{1}}, your table at The Crave Restobar is booked for {{2}} at {{3}}. Table: {{4}}, guests: {{5}}. Booking ID: {{6}}. Please show the QR above at the entrance.
+  // OLD crave_table_booked: Hi {{1}}, welcome to Crave! Your table is booked for {{2}} at {{3}}. Table no: {{4}} ({{5}} guests). Booking code: {{6}}. Show this QR at the entrance.
+  // crave_ticket_confirmed (Utility, image header): ... Ticket ID: {{5}} ...
+  // OLD crave_ticket_confirmed: Hi {{1}}, your {{2}} for {{3}} on {{4}} are confirmed. Ticket code: {{5}}. Show this QR at the entrance. See you on the dance floor!
   const res = o.kind === "booking"
     ? await wa(o.phone, "crave_table_booked", [qrHeader(o), body(o.name, fmt(o.event_date), o.slot, o.table_no, String(o.qty), o.id)])
     : await wa(o.phone, "crave_ticket_confirmed", [qrHeader(o), body(o.name, `${o.qty} ${o.qty > 1 ? "passes" : "pass"}`, o.event, fmt(o.event_date), o.id)]);
@@ -427,7 +429,8 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
       value: t.value, remaining: t.value, paid: t.price, valid_until: addDays(today(), t.kind === "cover" ? 60 : 180) };
     const { error } = await db.from("crave_vouchers").insert(v);
     if (error) return fail("Could not issue the voucher. Try again", 500);
-    // crave_voucher_ready: Hi {{1}}, {{2}} for you at The Crave Restobar: {{3}} worth {{4}}. Code: {{5}}. Valid till {{6}}. Show this QR at Crave.
+    // crave_voucher_ready (Marketing, image header): Hi {{1}}, your voucher purchase is confirmed. {{2}}: {{3}} worth {{4}} at The Crave Restobar. Voucher no: {{5}}, valid till {{6}}.
+    // OLD crave_voucher_ready: Hi {{1}}, {{2}} for you at The Crave Restobar: {{3}} worth {{4}}. Code: {{5}}. Valid till {{6}}. Show this QR at Crave.
     const from = gift ? `a gift from ${me?.name || "a friend"}${msg ? ` ("${msg}")` : ""}` : "here is your voucher";
     const wa1 = await wa(owner, "crave_voucher_ready", [{ type: "header", parameters: [{ type: "image", image: { link: `${FN}/crave-qr?c=${v.id}&s=${v.secret}` } }] },
       body(ownerName || "there", from, t.title, "₹" + t.value.toLocaleString("en-IN"), v.id, fmt(v.valid_until))]);
@@ -446,7 +449,8 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     const { error } = await db.from("crave_memberships").insert(m);
     if (error) return fail("Could not start the membership. Try again", 500);
     const { data: c } = await db.from("crave_customers").select("name").eq("phone", phone).single();
-    // crave_member_welcome: Welcome to Crave {{1}}, {{2}}! Your member ID is {{3}}. Show this QR at the door.
+    // crave_member_welcome (Utility, image header): Hi {{2}}, your {{1}} membership ... Membership no: {{3}} ...
+    // OLD crave_member_welcome: Welcome to Crave {{1}}, {{2}}! Your member ID is {{3}}. Show this QR at the door.
     const w = await wa(phone, "crave_member_welcome", [{ type: "header", parameters: [{ type: "image", image: { link: `${FN}/crave-qr?c=${m.id}&s=${m.secret}` } }] }, body(t.name, c?.name || "there", m.id)]);
     const to = await customerEmail(phone);
     if (to) await sendEmail(to, `Welcome to Crave ${t.name}`, `Crave ${t.name}`, [`Welcome, ${c?.name || "there"}!`, ...t.perks, `Member till ${fmt(m.ends)}.`, `Member ID: ${m.id}`], m.id, m.secret);
