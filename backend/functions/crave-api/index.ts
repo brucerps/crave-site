@@ -30,7 +30,9 @@ const OTP_WA = () => WA_ON() && Deno.env.get("OTP_VIA_WA") === "1";
 const PAY_ON = () => !!(Deno.env.get("RAZORPAY_KEY_ID") && Deno.env.get("RAZORPAY_KEY_SECRET"));
 const SLOTS = ["7 PM", "8 PM", "9 PM", "10 PM", "11 PM", "12 AM", "1 AM"];
 const LIVE = () => Deno.env.get("CRAVE_LIVE") === "1"; // launch gate: no test OTPs, no simulated payments
-const testPayOk = () => !PAY_ON() && !LIVE();
+// Simulated (free) payments only when TEST_PAY=1 is set on purpose. Otherwise a paid item is refused until Razorpay is connected:
+// no QR / booking code is ever issued for money that was not actually received.
+const testPayOk = () => !PAY_ON() && !LIVE() && Deno.env.get("TEST_PAY") === "1";
 const POINTS_PER_100 = 5, MIN_REDEEM = 250;
 
 // ---------- Razorpay ----------
