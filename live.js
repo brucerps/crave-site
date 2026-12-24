@@ -2,7 +2,7 @@
    My Crave (points across all outlets, wallet, wallet QR, bookings). Talks to the crave-api function.
    Loads after os.js and replaces its demo routes for book, passes and rewards; adds login and me. */
 (function(){
-const API='https://rcnvbrpoheefipuaxlmx.supabase.co/functions/v1/crave-api';
+const API='https://djpzvyxzbvwxdfqybsrq.supabase.co/functions/v1/crave-api';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');

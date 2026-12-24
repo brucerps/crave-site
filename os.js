@@ -62,7 +62,7 @@ function pay(amount,label,ok){
     if(t.dataset.m!==undefined){el.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b===t))}
     if(t.dataset.go!==undefined){t.disabled=true;t.textContent='Processing…';setTimeout(()=>{el.classList.remove('on');ok()},1100)}};
 }
-const NOTIFY='https://rcnvbrpoheefipuaxlmx.supabase.co/functions/v1/crave-notify';
+const NOTIFY='https://djpzvyxzbvwxdfqybsrq.supabase.co/functions/v1/crave-notify';
 async function notify(o,el){
   if(el)el.innerHTML='<p class="sm" style="margin-top:10px">Sending your QR on WhatsApp…</p>';
   let msg;
