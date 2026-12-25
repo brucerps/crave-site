@@ -33,6 +33,8 @@
 .pin:hover b,.pin.sel b{background:linear-gradient(180deg,var(--gold2),#c99a3f);color:#0b0907;border-color:transparent}
 .pin.taken:hover b,.pin.taken.sel b{background:#2a2a2e;color:#cfc9bf}
 .pin.hide{opacity:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;pointer-events:none;font:600 9px/1 Montserrat;letter-spacing:.26em;text-transform:uppercase;color:rgba(244,236,220,.62);white-space:nowrap;text-shadow:0 1px 8px #000;transition:opacity .3s}.lbl.hide{opacity:0}
+.pin.out b{border-color:rgba(120,200,150,.6);color:#bfe8cc}
 #card{position:fixed;z-index:6;right:clamp(16px,3vw,34px);bottom:clamp(16px,3vw,30px);width:min(360px,calc(100vw - 32px));padding:24px 24px 22px;border-radius:22px;background:linear-gradient(160deg,rgba(26,22,18,.82),rgba(8,8,10,.86));border:1px solid rgba(201,166,94,.28);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(24px);opacity:0;pointer-events:none;transition:all .45s cubic-bezier(.2,.8,.2,1)}
 #card.on{transform:none;opacity:1;pointer-events:auto}
 #card .x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer}
@@ -56,8 +58,9 @@
 <div id="load"><b>Cra<i>v</i>e</b><span>OPENING THE FLOOR</span><u id="bar"></u></div>
 <div class="ui top"><a class="brand" href="/"><b>The Cra<i>v</i>e</b><span>Night Map</span></a><a class="back" href="/#book">Back to booking</a></div>
 <div class="ui ctl">
-  <div><div class="kick">Pick your spot</div><h1 class="h">The floor, tonight.</h1></div>
+  <div><div class="kick">Pick your spot</div><h1 class="h">The Crave, in 3D.</h1></div>
   <div class="when"><input type="date" id="dt" aria-label="Date"><div id="slots" class="when"></div></div>
+  <div class="when" id="views"><button class="chip" data-v="in" aria-pressed="true">Indoor floor</button><button class="chip" data-v="site" aria-pressed="false">Whole venue</button></div>
   <div class="legend"><span><i class="f"></i>Available</span><span><i class="t"></i>Booked</span></div>
   <div class="hint">Drag to look around · Pinch or scroll to zoom · Tap a table</div>
 </div>
@@ -95,16 +98,17 @@ RectAreaLightUniformsLib.init();
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x030304);
-scene.fog=new THREE.FogExp2(0x030304,0.018);
+scene.fog=new THREE.FogExp2(0x030304,0.011);
 const pmrem=new THREE.PMREMGenerator(renderer);
 const envRT=pmrem.fromScene(new RoomEnvironment(),0.04);scene.environment=envRT.texture;scene.environmentIntensity=0.16;
 
-const camera=new THREE.PerspectiveCamera(MOBILE?50:34,innerWidth/innerHeight,0.1,200);
-const HOME={pos:new THREE.Vector3(MOBILE?-6:-21,MOBILE?30:17,MOBILE?27:24),tgt:new THREE.Vector3(MOBILE?-.5:.5,0,MOBILE?2.5:.5)};
+const camera=new THREE.PerspectiveCamera(MOBILE?50:34,innerWidth/innerHeight,0.1,320);
+const HOME={pos:new THREE.Vector3(MOBILE?-4:-22,MOBILE?38:24,MOBILE?36:30),tgt:new THREE.Vector3(MOBILE?0:.5,0,MOBILE?2:1)};
+const SITE={pos:new THREE.Vector3(-30,60,74),tgt:new THREE.Vector3(3,0,20)};
 camera.position.set(-34,40,46);
 const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.dampingFactor=.06;controls.target.copy(HOME.tgt);
-controls.minDistance=9;controls.maxDistance=58;controls.maxPolarAngle=1.25;controls.minPolarAngle=.32;
+controls.minDistance=9;controls.maxDistance=95;controls.maxPolarAngle=1.25;controls.minPolarAngle=.32;
 controls.enablePan=false;controls.rotateSpeed=.55;controls.zoomSpeed=.8;
 controls.autoRotate=!REDUCE;controls.autoRotateSpeed=.22;
 
@@ -145,33 +149,85 @@ const M={
   glowWarm:new THREE.MeshBasicMaterial({color:new THREE.Color(0xffb070).multiplyScalar(2.2),toneMapped:false}),
 };
 const add=(geo,mat,x=0,y=0,z=0,parent=scene,opt={})=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=opt.cast!==false;m.receiveShadow=opt.recv!==false;parent.add(m);return m};
+const tmp0=new THREE.Object3D();
 const contact=(x,z,sx,sz,parent=scene,o=.9)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(sx,sz),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:o,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.012,z);m.renderOrder=1;parent.add(m);return m};
 
-/* ---------- room ---------- */
-const W=26,D=20;
+/* ---------- site + indoor hall (from Crave's site sketch: beach road · outdoor · entry · indoor, road along the side) ---------- */
+const W=22,D=28;              // indoor hall: x -11..11, z -14 (back wall: DJ, bar, washroom) .. +14 (indoor entry)
+const GAP=6,OUT=16,ROADW=5;  // entry forecourt, outdoor lawn depth, road width
 let reflector=null;
 if(!MOBILE){reflector=new Reflector(new THREE.PlaneGeometry(W,D),{textureWidth:Math.round(innerWidth*renderer.getPixelRatio()*.5),textureHeight:Math.round(innerHeight*renderer.getPixelRatio()*.5),color:0x8c8c8c,clipBias:.003});
   reflector.rotation.x=-Math.PI/2;reflector.position.y=-.002;scene.add(reflector)}
+floorTex.repeat.set(3.4,4.4);
 const floor=add(new THREE.PlaneGeometry(W,D),new THREE.MeshPhysicalMaterial({map:floorTex,roughness:.32,metalness:.1,clearcoat:.6,clearcoatRoughness:.2,transparent:!MOBILE,opacity:MOBILE?1:.86}),0,0,0,scene,{cast:false});
 floor.rotation.x=-Math.PI/2;
-// base slab edge (dollhouse cut)
 add(new THREE.BoxGeometry(W+.6,1.2,D+.6),M.matte,0,-.61,0,scene,{cast:false});
 add(new THREE.BoxGeometry(W+.62,.012,.012),M.glowEdge,0,-.02,D/2+.31,scene,{cast:false});
 add(new THREE.BoxGeometry(.012,.012,D+.62),M.glowEdge,-W/2-.31,-.02,0,scene,{cast:false});
-// back wall + right wall (fluted charcoal)
-const bw=add(new THREE.BoxGeometry(W,7.2,.4),M.wall.clone(),0,3.6,-D/2-.2);bw.material.map=flutedTex.clone();bw.material.map.repeat.set(10,1);bw.material.map.needsUpdate=true;
-const rw=add(new THREE.BoxGeometry(.4,7.2,D),M.wall.clone(),W/2+.2,3.6,0);rw.material.map=flutedTex.clone();rw.material.map.repeat.set(8,1);rw.material.map.needsUpdate=true;
-// gold trims along wall tops
+// walls: back + left full height; front wall low with the indoor entry; right wall low (dollhouse view)
+const wallM=(rx)=>{const m=M.wall.clone();m.map=flutedTex.clone();m.map.repeat.set(rx,1);m.map.needsUpdate=true;return m};
+add(new THREE.BoxGeometry(W,7.2,.4),wallM(10),0,3.6,-D/2-.2);
+add(new THREE.BoxGeometry(.4,1.1,D),wallM(12),-W/2-.2,.55,0);
+add(new THREE.BoxGeometry(.4,1.1,D),wallM(12),W/2+.2,.55,0);
+const DOORX=-1.4;
+add(new THREE.BoxGeometry(W/2+DOORX-1.4,1.1,.4),wallM(5),(-W/2+DOORX-1.4)/2,.55,D/2+.2);
+add(new THREE.BoxGeometry(W/2-DOORX-1.4,1.1,.4),wallM(5),(W/2+DOORX+1.4)/2,.55,D/2+.2);
 add(new THREE.BoxGeometry(W,.015,.02),M.glowEdge,0,7.21,-D/2+.02,scene,{cast:false});
-add(new THREE.BoxGeometry(.02,.015,D),M.glowEdge,W/2-.02,7.21,0,scene,{cast:false});
-prog(.3);
+add(new THREE.BoxGeometry(.02,.015,D),M.glowEdge,-W/2+.02,1.11,0,scene,{cast:false});
+// indoor entry: double doors frame + red carpet out to the forecourt
+const door=new THREE.Group();door.position.set(DOORX,0,D/2+.2);scene.add(door);
+[-1.4,1.4].forEach(x=>add(new THREE.BoxGeometry(.16,3.2,.5),M.brass,x,1.6,0,door));
+add(new THREE.BoxGeometry(2.96,.16,.5),M.brass,0,3.2,0,door);
+add(new THREE.BoxGeometry(2.6,.02,.04),M.glowGold,0,3.05,.27,door,{cast:false});
+add(new THREE.PlaneGeometry(2.2,GAP+3),new THREE.MeshStandardMaterial({color:0x5a0a12,roughness:.95}),0,.02,(GAP+3)/2-2.6,door,{cast:false}).rotation.x=-Math.PI/2;
+// washroom block (top-right)
+const wc=new THREE.Group();wc.position.set(W/2-2.6,0,-D/2+3.2);scene.add(wc);
+add(new RoundedBoxGeometry(5.2,3.2,6.2,3,.06),M.black,0,1.6,0,wc);
+add(new THREE.BoxGeometry(1.3,2.4,.04),M.wood,-1.2,1.2,3.12,wc);
+add(new THREE.BoxGeometry(5.22,.03,.03),M.glowRed,0,3.18,3.11,wc,{cast:false});
+// ---- outside: forecourt, outdoor lawn, side road, beach road ----
+const ground=add(new THREE.PlaneGeometry(W+ROADW*2+40,D+GAP+OUT+40),new THREE.MeshStandardMaterial({color:0x07070a,roughness:1}),0,-.04,-(GAP+OUT)/2,scene,{cast:false});ground.rotation.x=-Math.PI/2;
+const fore=add(new THREE.PlaneGeometry(W,GAP),new THREE.MeshStandardMaterial({color:0x151417,roughness:.9}),0,.005,D/2+GAP/2,scene,{cast:false});fore.rotation.x=-Math.PI/2;
+// outdoor lawn sits beyond the forecourt (toward the beach road)
+const OZ=D/2+GAP+OUT/2;
+const lawnTex=cnv(512,512,(g,w,h)=>{g.fillStyle='#1d3320';g.fillRect(0,0,w,h);noise(g,w,h,22)});lawnTex.wrapS=lawnTex.wrapT=THREE.RepeatWrapping;lawnTex.repeat.set(6,4);
+const lawn=add(new THREE.PlaneGeometry(W,OUT),new THREE.MeshStandardMaterial({map:lawnTex,roughness:1}),0,.01,OZ,scene,{cast:false});lawn.rotation.x=-Math.PI/2;
+add(new THREE.BoxGeometry(W+.4,.5,.3),M.matte,0,.25,OZ+OUT/2,scene);add(new THREE.BoxGeometry(.3,.5,OUT),M.matte,-W/2,.25,OZ,scene);
+// outdoor entry gate (forecourt side, as in the sketch)
+add(new THREE.BoxGeometry(W/2-3.2,.5,.3),M.matte,-(W/2+3.2)/2-0,.25,D/2+GAP,scene);add(new THREE.BoxGeometry(W/2-3.2,.5,.3),M.matte,(W/2+3.2)/2,.25,D/2+GAP,scene);
+[-3.2,3.2].forEach(x=>{add(new THREE.CylinderGeometry(.12,.12,2.6,16),M.brass,x,1.3,D/2+GAP,scene);add(new THREE.SphereGeometry(.16,16,12),M.glowWarm,x,2.7,D/2+GAP,scene,{cast:false})});
+// festoon lights over the lawn
+const poles=[[-10,-7],[10,-7],[-10,7],[10,7],[0,-7],[0,7]].map(([x,z])=>new THREE.Vector3(x,0,OZ+z));
+poles.forEach(p=>add(new THREE.CylinderGeometry(.06,.08,4.2,10),M.brassDark,p.x,2.1,p.z,scene));
+const bulbs=[];const strand=(a,b)=>{const n=16;for(let i=0;i<=n;i++){const k=i/n;const x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k,y=4.1-Math.sin(k*Math.PI)*.9;bulbs.push([x,y,z])}};
+strand(poles[0],poles[5]);strand(poles[4],poles[3]);strand(poles[0],poles[2]);strand(poles[1],poles[3]);strand(poles[4],poles[5]);strand(poles[0],poles[4]);strand(poles[4],poles[1]);strand(poles[2],poles[5]);strand(poles[5],poles[3]);
+const bulbMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.07,10,8),M.glowWarm,bulbs.length);bulbs.forEach((b,i)=>{tmp0.position.set(...b);tmp0.updateMatrix();bulbMesh.setMatrixAt(i,tmp0.matrix)});scene.add(bulbMesh);
+[[-5,OZ-3],[5,OZ-3],[0,OZ+3]].forEach(([x,z])=>{const l=new THREE.PointLight(0xffb070,42,16,1.4);l.position.set(x,3.6,z);scene.add(l)});
+// loose outdoor seating (not bookable: Premium Outside is a pass)
+const outdoorSpots=[[-7,-4],[-3,-5],[2,-4.5],[6.5,-4],[-6,0],[-1.5,.5],[3.5,0],[7.5,.5],[-7.5,4.5],[-2.5,4.5],[2.5,4],[7,4.5]];
+outdoorSpots.forEach(([x,z])=>{const gx=x,gz=OZ+z;add(new THREE.CylinderGeometry(.42,.42,.04,32),M.wood,gx,.95,gz);add(new THREE.CylinderGeometry(.03,.03,.95,10),M.brassDark,gx,.47,gz);
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4;add(new THREE.CylinderGeometry(.18,.16,.07,20),M.leather,gx+Math.cos(a)*.75,.68,gz+Math.sin(a)*.75);add(new THREE.CylinderGeometry(.02,.02,.66,8),M.brassDark,gx+Math.cos(a)*.75,.33,gz+Math.sin(a)*.75)}
+  contact(gx,gz,2.2,2.2,scene,.6)});
+// small outdoor counter
+add(new RoundedBoxGeometry(5,1.1,1.1,3,.05),M.wood,-5,.55,OZ+OUT/2-1.4);add(new THREE.BoxGeometry(5,.03,.03),M.glowGold,-5,.06,OZ+OUT/2-.83,scene,{cast:false});
+// side road (right) + beach road (far end)
+const roadM=new THREE.MeshStandardMaterial({color:0x0f0f12,roughness:.95});const dashM=new THREE.MeshBasicMaterial({color:0x6a6a6a});
+const RX=W/2+1.2+ROADW/2,RL=D+GAP+OUT+ROADW*2+6,RZ=(-D/2+ (D/2+GAP+OUT+ROADW))/2;
+add(new THREE.PlaneGeometry(ROADW,RL),roadM,RX,.003,RZ,scene,{cast:false}).rotation.x=-Math.PI/2;
+for(let z=-D/2;z<D/2+GAP+OUT;z+=3)add(new THREE.PlaneGeometry(.12,1.4),dashM,RX,.008,z,scene,{cast:false}).rotation.x=-Math.PI/2;
+const BZ=D/2+GAP+OUT+1.2+ROADW/2;
+add(new THREE.PlaneGeometry(W+ROADW*2+30,ROADW),roadM,4,.004,BZ,scene,{cast:false}).rotation.x=-Math.PI/2;
+for(let x=-W/2-12;x<W/2+20;x+=3)add(new THREE.PlaneGeometry(1.4,.12),dashM,x,.009,BZ,scene,{cast:false}).rotation.x=-Math.PI/2;
+// main entry from the side road into the forecourt
+add(new THREE.PlaneGeometry(1.2+.2,GAP-1),new THREE.MeshStandardMaterial({color:0x5a0a12,roughness:.95}),W/2+.6,.012,D/2+GAP/2,scene,{cast:false}).rotation.x=-Math.PI/2;
+[D/2+.6,D/2+GAP-.6].forEach(z=>{add(new THREE.CylinderGeometry(.14,.14,3,16),M.brass,W/2+.6,1.5,z,scene);add(new THREE.SphereGeometry(.18,16,12),M.glowRed,W/2+.6,3.1,z,scene,{cast:false})});
 
 /* ---------- lights ---------- */
 scene.add(new THREE.HemisphereLight(0x5a4a40,0x050506,.35));
 const key=new THREE.SpotLight(0xffe2b8,220,40,.55,.6,1.6);key.position.set(-6,16,8);key.target.position.set(0,0,0);key.castShadow=!MOBILE;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.radius=6;scene.add(key,key.target);
 
 /* ---------- DJ stage ---------- */
-const stage=new THREE.Group();stage.position.set(0,0,-D/2+2.2);scene.add(stage);
+const stage=new THREE.Group();stage.position.set(-7.4,0,-D/2+2.3);stage.scale.setScalar(.6);scene.add(stage);
 add(new RoundedBoxGeometry(10,.5,3.6,4,.08),M.black,0,.25,0,stage);
 add(new THREE.BoxGeometry(10.02,.03,.03),M.glowRed,0,.47,1.81,stage,{cast:false});
 add(new THREE.BoxGeometry(10.02,.03,.03),M.glowRed,0,.04,1.81,stage,{cast:false});
@@ -216,9 +272,9 @@ const neon=(()=>{const c=document.createElement('canvas');c.width=2048;c.height=
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   document.fonts.load('500 100px "Playfair Display"').then(()=>document.fonts.load('600 40px Montserrat')).then(draw,draw);draw();
   const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,color:new THREE.Color(2.4,2.2,2.0),toneMapped:false,depthWrite:false});
-  const mesh=add(new THREE.PlaneGeometry(6.4,2),m,0,6.1,-D/2+.06,scene,{cast:false,recv:false});return mesh})();
+  const mesh=add(new THREE.PlaneGeometry(5.2,1.62),m,1,6.0,-D/2+.06,scene,{cast:false,recv:false});return mesh})();
 // truss + moving heads + beams
-const truss=new THREE.Group();truss.position.set(0,6.6,-D/2+3.6);scene.add(truss);
+const truss=new THREE.Group();truss.position.set(-.6,6.6,-D/2+6.2);truss.scale.set(.6,1,1);scene.add(truss);
 [-.25,.25].forEach(z=>[-.25,.25].forEach(y=>add(new THREE.CylinderGeometry(.04,.04,12,10),M.brassDark,0,y,z,truss).rotation.z=Math.PI/2));
 for(let i=-6;i<=6;i++){const b=add(new THREE.BoxGeometry(.02,.5,.5),M.brassDark,i,0,0,truss);}
 const beamMat=(col)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,
@@ -234,7 +290,7 @@ const beamGeo=new THREE.CylinderGeometry(.06,1.5,13,40,1,true);beamGeo.translate
   const sl=new THREE.SpotLight(col,60,16,.18,.5,1.4);sl.position.set(0,0,0);const tg=new THREE.Object3D();tg.position.set(0,-10,0);h.add(sl,tg);sl.target=tg;
   heads.push({h,ph:i*1.3,beam})});
 // mirror ball
-const ballG=new THREE.Group();ballG.position.set(0,5.4,-4.2);scene.add(ballG);
+const BALL=new THREE.Vector3(-.6,5.4,-D/2+7.6);const ballG=new THREE.Group();ballG.position.copy(BALL);scene.add(ballG);
 add(new THREE.CylinderGeometry(.008,.008,1.3,6),M.brassDark,0,.95,0,ballG,{cast:false});
 const ball=add(new THREE.IcosahedronGeometry(.62,4),new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.05,flatShading:true,envMapIntensity:4}),0,0,0,ballG,{cast:false});
 prog(.45);
@@ -250,14 +306,14 @@ const dfMat=new THREE.ShaderMaterial({toneMapped:false,uniforms:{t:{value:0}},ve
   vec3 col=mix(red,gold,pow(wave,2.))*(.06+.75*pow(wave,4.))+gold*pulse*.35;
   float inner=1.-pow(f.x-.5,2.)*2.-pow(f.y-.5,2.)*2.;
   gl_FragColor=vec4(col*tile*inner*.95+vec3(.006)*(1.-tile),1.);}`});
-const dance=add(new THREE.PlaneGeometry(9,5),dfMat,0,.015,-D/2+6.6,scene,{cast:false});dance.rotation.x=-Math.PI/2;
-add(new THREE.BoxGeometry(9.1,.02,.03),M.brass,0,.02,-D/2+4.08,scene,{cast:false});add(new THREE.BoxGeometry(9.1,.02,.03),M.brass,0,.02,-D/2+9.12,scene,{cast:false});
-const glowDance=new THREE.RectAreaLight(0xff3050,4,9,5);glowDance.position.set(0,.05,-D/2+6.6);glowDance.lookAt(0,5,-D/2+6.6);scene.add(glowDance);
+const DFZ=-D/2+7.6;const dance=add(new THREE.PlaneGeometry(6.6,3.6),dfMat,-.6,.015,DFZ,scene,{cast:false});dance.rotation.x=-Math.PI/2;
+add(new THREE.BoxGeometry(6.7,.02,.03),M.brass,-.6,.02,DFZ-1.82,scene,{cast:false});add(new THREE.BoxGeometry(6.7,.02,.03),M.brass,-.6,.02,DFZ+1.82,scene,{cast:false});
+const glowDance=new THREE.RectAreaLight(0xff3050,4,6.6,3.6);glowDance.position.set(-.6,.05,DFZ);glowDance.lookAt(-.6,5,DFZ);scene.add(glowDance);
 
 /* ---------- bar (right wall) ---------- */
-const barG=new THREE.Group();barG.position.set(W/2-3.4,0,3.2);scene.add(barG);
+const barG=new THREE.Group();barG.position.set(1,0,-D/2+2.4);barG.rotation.y=Math.PI/2;scene.add(barG);
 // counter: L along z
-const cl=10.5;
+const cl=7.2;
 add(new RoundedBoxGeometry(1.3,1.08,cl,4,.05),M.wood,0,.54,0,barG);
 // fluted brass front
 const flutes=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.035,.95,10),M.brass,140);let fi=0;
@@ -266,7 +322,7 @@ add(new RoundedBoxGeometry(1.55,.07,cl+.25,3,.03),M.darkMarble,-.05,1.12,0,barG)
 add(new THREE.BoxGeometry(.03,.03,cl),M.glowGold,-.74,.06,0,barG,{cast:false});
 const underBar=new THREE.RectAreaLight(0xffb066,6,cl,.3);underBar.position.set(-.8,.08,0);underBar.rotation.y=-Math.PI/2;underBar.lookAt(-6,0,0);barG.add(underBar);
 // back bar shelves on the wall
-const bb=new THREE.Group();bb.position.set(W/2-.25,0,3.2);scene.add(bb);
+const bb=new THREE.Group();bb.position.set(1,0,-D/2+.25);bb.rotation.y=Math.PI/2;scene.add(bb);
 add(new THREE.BoxGeometry(.5,1,cl),M.wood,-.2,.5,0,bb);
 const backlit=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffa860).multiplyScalar(1.15),toneMapped:false});
 add(new THREE.PlaneGeometry(cl,3.2),backlit,-.02,2.9,0,bb,{cast:false,recv:false}).rotation.y=-Math.PI/2;
@@ -290,7 +346,7 @@ for(let i=0;i<5;i++){const z=-cl/2+1+i*(cl-2)/4;add(new THREE.CylinderGeometry(.
   add(new THREE.SphereGeometry(.14,24,16),M.glowWarm,0,4.05,z,barG,{cast:false});
   add(new THREE.CylinderGeometry(.03,.22,.22,32,1,true),M.brass,0,4.18,z,barG,{cast:false});
   const pl=new THREE.PointLight(0xffb070,6,5,1.8);pl.position.set(0,3.9,z);barG.add(pl)}
-contact(W/2-3.4,3.2,2.6,cl+1.5,scene,.6);
+contact(1,-D/2+2.4,cl+1.5,2.6,scene,.6);
 prog(.6);
 
 /* ---------- furniture builders ---------- */
@@ -310,63 +366,57 @@ const marbleTable=(parent,x,z,r,h)=>{add(new THREE.CylinderGeometry(r,r,.05,64),
   add(new THREE.CylinderGeometry(.035,.035,.08,16),M.glowWarm,x+.1,h+.06,z+.05,parent,{cast:false});
   contact(x,z,r*3.2,r*3.2,parent,.8)};
 
-/* ---------- tables (positions mirror Crave's floor) ---------- */
-const TABLES={
- T1:{area:'Dance floor',seats:4,min:3000,p:[-7.2,-6.8]},T2:{area:'Dance floor',seats:4,min:3000,p:[-7.2,-3.4]},
- T3:{area:'Dance floor',seats:6,min:5000,p:[7.0,-6.8]},T4:{area:'Dance floor',seats:6,min:5000,p:[3.6,-1.6]},
- T5:{area:'Lounge',seats:4,min:2000,p:[-6.4,1.6]},T6:{area:'Lounge',seats:4,min:2000,p:[-2.0,1.6]},
- T7:{area:'Lounge',seats:2,min:1500,p:[2.0,2.4]},T8:{area:'Lounge',seats:2,min:1500,p:[4.8,5.2]},
- V1:{area:'VIP booth',seats:8,min:10000,p:[-9.0,6.6]},V2:{area:'VIP booth',seats:10,min:15000,p:[-3.4,6.9]},
- B1:{area:'Bar counter',seats:2,min:0,p:[W/2-4.6,0.6]},B2:{area:'Bar counter',seats:2,min:0,p:[W/2-4.6,4.6]}};
+/* ---------- tables: Crave's indoor floor plan (manager's layout) ---------- */
+// T1–T10 VIP dining (6 seats) in two columns on the left, V1–V5 sofa sets (8 seats) in the centre, R1–R10 round tables (4 seats) on the right
+const TABLES={};
+const colT=[-8.4,-4.6],rowT=[-3.6,-.2,3.2,6.6,10];           // top → bottom
+[5,4,3,2,1].forEach((n,i)=>TABLES['T'+n]={area:'VIP dining',seats:6,p:[colT[0],rowT[i]]});
+[10,9,8,7,6].forEach((n,i)=>TABLES['T'+n]={area:'VIP dining',seats:6,p:[colT[1],rowT[i]]});
+[4,3,2,1].forEach((n,i)=>TABLES['V'+n]={area:'VIP sofa',seats:8,p:[1.4,-3.2+i*3.7]});
+TABLES.V5={area:'VIP sofa',seats:8,p:[4.6,-D/2+7.2]};
+[6,5,4,3,2,1].forEach((n,i)=>TABLES['R'+n]={area:'Round table',seats:4,p:[6.5,-3.4+i*2.75]});
+[7,8,9,10].forEach((n,i)=>TABLES['R'+n]={area:'Round table',seats:4,p:[9.2,-3.4+i*2.75]});
+const sofa=(parent,x,z,rot,len)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;parent.add(g);
+  add(new RoundedBoxGeometry(len,.42,.9,4,.1),M.velvetRed,0,.3,0,g);add(new RoundedBoxGeometry(len,.6,.22,4,.08),M.velvetRed,0,.68,-.36,g);
+  [-1,1].forEach(sd=>add(new RoundedBoxGeometry(.22,.5,.9,3,.08),M.velvetRed,sd*(len/2-.11),.45,0,g));
+  add(new THREE.BoxGeometry(len,.02,.02),M.glowEdge,0,.06,.46,g,{cast:false});contact(x,z,len+.6,1.4,parent,.7);return g};
 const ringGeo=new THREE.RingGeometry(1,1.06,96);
 const pickables=[];
 for(const [no,t] of Object.entries(TABLES)){
   const g=new THREE.Group();g.position.set(t.p[0],0,t.p[1]);g.userData.no=no;scene.add(g);t.g=g;let ringR=1.3,topY=1.1;
-  if(t.area==='Dance floor'){ // high tables with stools
-    marbleTable(g,0,0,t.seats>4?.62:.5,1.05);const n=t.seats,r=t.seats>4?1.05:.92;
-    for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.3;stool(g,Math.cos(a)*r,Math.sin(a)*r,-a)}ringR=r+.55;topY=1.15}
-  else if(t.area==='Lounge'){
-    marbleTable(g,0,0,t.seats>2?.5:.36,.5);const n=t.seats,r=t.seats>2?1.02:.82;const mat=(no==='T5'||no==='T7')?M.velvetGreen:M.velvetRed;
-    for(let i=0;i<n;i++){const a=i/n*Math.PI*2+(n===2?0:Math.PI/4);chair(g,Math.sin(a)*r,Math.cos(a)*r,a+Math.PI,mat)}ringR=r+.75;topY=.6;
-    // floor lamp
-    add(new THREE.CylinderGeometry(.012,.012,1.6,8),M.brass,1.25,.8,-.9,g);add(new THREE.SphereGeometry(.1,20,14),M.glowWarm,1.25,1.65,-.9,g,{cast:false});
-    const pl=new THREE.PointLight(0xffa860,3,4,1.8);pl.position.set(1.25,1.6,-.9);g.add(pl)}
-  else if(t.area==='VIP booth'){
-    const big=t.seats>8,R=big?1.85:1.55;
-    add(new RoundedBoxGeometry(R*2+1.2,.16,R*2+.4,3,.05),M.black,0,.08,-.2,g);
-    add(new THREE.BoxGeometry(R*2+1.22,.012,.012),M.glowEdge,0,.15,R+.01,g,{cast:false});
-    const arc=Math.PI*1.25;const seat=new THREE.TorusGeometry(R,.32,20,80,arc);seat.rotateX(Math.PI/2);seat.scale(1,.6,1);
-    const s=add(seat,M.velvetRed,0,.42,-.2,g);s.rotation.y=Math.PI/2+arc/2;
-    const back=new THREE.TorusGeometry(R+.3,.2,18,80,arc);back.rotateX(Math.PI/2);back.scale(1,3.1,1);
-    const bk=add(back,M.velvetRed,0,.78,-.2,g);bk.rotation.y=s.rotation.y;
-    const tb=new THREE.CylinderGeometry(1,1,.06,64);tb.scale(big?1.05:.9,1,.62);add(tb,M.marble,0,.62,-.2,g);
-    add(new THREE.CylinderGeometry(.08,.12,.55,16),M.brass,0,.32,-.2,g);
-    // champagne bucket
-    add(new THREE.CylinderGeometry(.13,.1,.24,32,1,true),M.brass,.3,.77,-.35,g);add(new THREE.CylinderGeometry(.03,.03,.3,12),glass[3],.33,.9,-.33,g);
-    // hanging chandelier
-    add(new THREE.CylinderGeometry(.006,.006,3.2,6),M.brassDark,0,4.9,-.2,g,{cast:false});
-    const ch=add(new THREE.TorusGeometry(.42,.02,8,48),M.brass,0,3.3,-.2,g,{cast:false});ch.rotation.x=Math.PI/2;
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;add(new THREE.SphereGeometry(.05,12,10),M.glowWarm,Math.cos(a)*.42,3.26,-.2+Math.sin(a)*.42,g,{cast:false})}
-    const pl=new THREE.PointLight(0xffb070,9,6,1.7);pl.position.set(0,3.1,-.2);g.add(pl);
-    // velvet rope posts
-    [-1,1].forEach(sx=>{add(new THREE.CylinderGeometry(.04,.06,.9,16),M.brass,sx*(R+.45),.45,R+.35,g);add(new THREE.SphereGeometry(.07,16,12),M.brass,sx*(R+.45),.93,R+.35,g)});
-    const rope=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-(R+.45),.85,R+.35),new THREE.Vector3(0,.5,R+.4),new THREE.Vector3(R+.45,.85,R+.35)),40,.03,8);add(rope,M.velvetRed,0,0,0,g);
-    contact(0,-.2,R*2.8,R*2.4,g,.9);ringR=R+1;topY=1.3}
-  else { // bar seats
-    stool(g,-.35,-.35,0);stool(g,-.35,.35,0);ringR=.95;topY=1.2;g.position.x+=.2}
-  // status ring + hit area
+  if(t.area==='VIP dining'){ // rectangular marble table, 3 chairs each long side
+    add(new RoundedBoxGeometry(2.3,.06,1,3,.02),M.marble,0,.76,0,g);add(new THREE.BoxGeometry(2.32,.012,.012),M.brass,0,.72,.5,g,{cast:false});
+    [-.9,.9].forEach(x=>add(new THREE.CylinderGeometry(.04,.05,.72,12),M.brass,x,.36,0,g));
+    add(new THREE.CylinderGeometry(.035,.035,.08,16),M.glowWarm,0,.83,0,g,{cast:false});
+    [-.75,0,.75].forEach(x=>{chair(g,x,-.85,0,M.velvetRed);chair(g,x,.85,Math.PI,M.velvetRed)});
+    contact(0,0,3.4,2.8,g,.8);ringR=1.62;topY=1.0}
+  else if(t.area==='VIP sofa'){ // long sofa (4) facing a marble coffee table + two loveseats (2+2) behind
+    sofa(g,0,.95,Math.PI,2.6);sofa(g,-1.05,-.95,0,1.5);sofa(g,1.05,-.95,0,1.5);
+    add(new RoundedBoxGeometry(1.8,.05,.8,3,.02),M.marble,0,.44,0,g);add(new THREE.BoxGeometry(1.6,.4,.6),M.black,0,.21,0,g);
+    [[-1.7,1],[1.7,1]].forEach(([x,z])=>{add(new THREE.CylinderGeometry(.18,.2,.5,24),M.brass,x,.25,z,g);add(new THREE.SphereGeometry(.12,16,12),M.glowWarm,x,.6,z,g,{cast:false})});
+    add(new THREE.CylinderGeometry(.13,.1,.24,32,1,true),M.brass,.4,.58,-.1,g);add(new THREE.CylinderGeometry(.03,.03,.3,12),glass[3],.43,.7,-.08,g);
+    const pl=new THREE.PointLight(0xffb070,5,4.5,1.8);pl.position.set(0,2.6,0);g.add(pl);
+    contact(0,0,4.2,3.4,g,.85);ringR=2.25;topY=1.0}
+  else { // round table, 4 chairs
+    marbleTable(g,0,0,.45,.74);for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;chair(g,Math.sin(a)*.9,Math.cos(a)*.9,a+Math.PI,M.velvetGreen)}
+    ringR=1.28;topY=.9}
   const ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xffc46a,transparent:true,opacity:.9,toneMapped:false,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.position.y=.02;ring.scale.setScalar(ringR);ring.renderOrder=2;g.add(ring);t.ring=ring;t.ringR=ringR;
   const fill=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:0xffb050,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
   fill.rotation.x=-Math.PI/2;fill.position.y=.018;fill.scale.setScalar(ringR);g.add(fill);t.fill=fill;
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(ringR,ringR,2,24),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=1;hit.userData.no=no;g.add(hit);pickables.push(hit);
-  t.top=new THREE.Vector3(t.p[0]+(t.area==='Bar counter'?.2:0),topY+.4,t.p[1]);
+  t.top=new THREE.Vector3(t.p[0],topY+.4,t.p[1]);
 }
+// place labels (not bookable)
+const PLACES=[['DJ',new THREE.Vector3(-7.4,3.4,-D/2+2)],['Bar',new THREE.Vector3(1,3,-D/2+2.4)],['Dance floor',new THREE.Vector3(-.6,1.2,-D/2+7.6)],['Washroom',new THREE.Vector3(W/2-2.6,3.8,-D/2+3.2)],
+  ['Indoor entry',new THREE.Vector3(DOORX,3.9,D/2+.4)],['Main entry',new THREE.Vector3(W/2+.6,3.8,D/2+GAP/2)],['Outdoor entry',new THREE.Vector3(0,3.2,D/2+GAP)],
+  ['Road',new THREE.Vector3(W/2+1.2+ROADW/2,.6,4)],['Sagar Nagar Beach Road',new THREE.Vector3(0,.6,D/2+GAP+OUT+1.2+ROADW/2)]];
+const OUTDOOR={top:new THREE.Vector3(0,4.8,D/2+GAP+OUT/2)};
 prog(.75);
 
 /* ---------- haze ---------- */
 const hazeN=MOBILE?160:420;const hz=new THREE.BufferGeometry();const hp=new Float32Array(hazeN*3),hs=new Float32Array(hazeN);
-for(let i=0;i<hazeN;i++){hp[i*3]=(Math.random()-.5)*16;hp[i*3+1]=.5+Math.random()*5.5;hp[i*3+2]=-D/2+1+Math.random()*10;hs[i]=Math.random()}
+for(let i=0;i<hazeN;i++){hp[i*3]=(Math.random()-.5)*18;hp[i*3+1]=.5+Math.random()*5.5;hp[i*3+2]=-D/2+1+Math.random()*14;hs[i]=Math.random()}
 hz.setAttribute('position',new THREE.BufferAttribute(hp,3));hz.setAttribute('seed',new THREE.BufferAttribute(hs,1));
 const hazeMat=new THREE.PointsMaterial({map:softDot,size:MOBILE?1.6:2.2,sizeAttenuation:true,transparent:true,opacity:.05,depthWrite:false,blending:THREE.AdditiveBlending,color:0xffd2b0});
 const haze=new THREE.Points(hz,hazeMat);scene.add(haze);
@@ -393,7 +443,7 @@ prog(.9);
 /* ---------- live availability ---------- */
 const today=()=>{const d=new Date(Date.now()+5.5*3600e3);return d.toISOString().slice(0,10)};
 const SLOTS=['7 PM','8 PM','9 PM','10 PM','11 PM','12 AM','1 AM'];
-const st={date:today(),slot:'9 PM',sel:null,taken:new Set(),live:false};
+const st={date:today(),slot:'9 PM',sel:null,taken:new Set(),live:false,ph:0};
 const slotStart=(d,s)=>{const [y,m,dd]=d.split('-').map(Number);const [h,ap]=s.split(' ');let hr=+h%12+(ap==='PM'?12:0);const t=new Date(y,m-1,dd,hr);if(ap==='AM')t.setDate(t.getDate()+1);return t};
 {const q=new URLSearchParams(location.search);if(/^\d{4}-\d{2}-\d{2}$/.test(q.get('d')||'')&&q.get('d')>=st.date)st.date=q.get('d');if(SLOTS.includes(q.get('s')))st.slot=q.get('s')}
 const dt=$('#dt');dt.value=st.date;dt.min=st.date;
@@ -402,30 +452,41 @@ const drawSlots=()=>{const past=s=>slotStart(st.date,s)<new Date();if(past(st.sl
 $('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;st.slot=b.dataset.s;drawSlots();load()});
 dt.addEventListener('change',()=>{if(dt.value){st.date=dt.value;drawSlots();load()}});
 async function load(){try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'tables',date:st.date,slot:st.slot})});const j=await r.json();
-  if(j.ok){st.taken=new Set(j.tables.filter(x=>x.taken).map(x=>x.no));st.live=true}}catch(e){st.live=false}
+  if(j.ok){st.taken=new Set(j.tables.filter(x=>x.taken).map(x=>x.no));st.ph=j.per_head||0;st.live=true}}catch(e){st.live=false}
   paint();if(st.sel)showCard(st.sel)}
-function paint(){for(const [no,t] of Object.entries(TABLES)){const taken=st.taken.has(no);t.ring.material.color.set(taken?0x3a3a40:0xffc46a);t.taken=taken;
+function paint(){$('#slots').style.display=st.ph?'none':'';for(const [no,t] of Object.entries(TABLES)){const taken=st.taken.has(no);t.ring.material.color.set(taken?0x3a3a40:0xffc46a);t.taken=taken;
   const pin=pins[no];pin.classList.toggle('taken',taken)}}
 drawSlots();
 
 /* ---------- pins + card ---------- */
 const pinsEl=$('#pins');const pins={};
 for(const no of Object.keys(TABLES)){const d=document.createElement('div');d.className='pin';d.innerHTML=`<b>${no}</b><i></i>`;d.addEventListener('click',e=>{e.stopPropagation();select(no)});pinsEl.appendChild(d);pins[no]=d}
+const lbls=PLACES.map(([txt,v])=>{const d=document.createElement('div');d.className='lbl';d.textContent=txt;pinsEl.appendChild(d);return {d,v}});
+const outPin=document.createElement('div');outPin.className='pin out';outPin.innerHTML='<b>Outdoor · ₹1,999</b><i></i>';outPin.addEventListener('click',e=>{e.stopPropagation();selectOutdoor()});pinsEl.appendChild(outPin);
 const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
 const fmtD=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
-function showCard(no){const t=TABLES[no];$('#ck').textContent=t.area;$('#ch').textContent=(t.area==='VIP booth'?'VIP Booth ':t.area==='Bar counter'?'Bar Seat ':'Table ')+no;
-  $('#cd').innerHTML=`<dt>Seats</dt><dd>Up to ${t.seats} guests</dd><dt>Min spend</dt><dd>${t.min?inr(t.min):'No minimum'}</dd><dt>When</dt><dd>${fmtD(st.date)} · ${st.slot}</dd>
-   <dt>Status</dt><dd><span class="st ${t.taken?'no':''}"><i></i>${t.taken?'Booked for this slot':st.live?'Available':'Check availability'}</span></dd>`;
-  const go=$('#cgo');go.disabled=!!t.taken;go.firstElementChild.textContent=t.taken?'Pick another time':'Book this table';$('#card').classList.add('on')}
+const NAME={'VIP dining':'VIP Table ','VIP sofa':'VIP Sofa ','Round table':'Table '};
+function showCard(no){const t=TABLES[no];$('#ck').textContent=t.area==='Round table'?'Indoor · round table':'Indoor · '+t.area;$('#ch').textContent=(NAME[t.area]||'Table ')+no;
+  $('#cd').innerHTML=`<dt>Seats</dt><dd>Up to ${t.seats} guests</dd><dt>Price</dt><dd>${st.ph?inr(st.ph)+' per guest · unlimited food & drinks':'No minimum spend'}</dd><dt>When</dt><dd>${fmtD(st.date)} · ${st.ph?'6 PM onwards, whole night':st.slot}</dd>
+   <dt>Status</dt><dd><span class="st ${t.taken?'no':''}"><i></i>${t.taken?(st.ph?'Booked for the night':'Booked for this slot'):st.live?'Available':'Check availability'}</span></dd>`;
+  const go=$('#cgo');go.disabled=!!t.taken;go.dataset.k='t';go.firstElementChild.textContent=t.taken?(st.ph?'Pick another table':'Pick another time'):'Book this table';$('#card').classList.add('on')}
+function selectOutdoor(){st.sel='OUT';Object.values(pins).forEach(p=>p.classList.remove('sel'));controls.autoRotate=false;
+  $('#ck').textContent='Open-air lawn';$('#ch').textContent='Premium Outside';
+  $('#cd').innerHTML=`<dt>Price</dt><dd>${inr(1999)} · fully redeemable (minimum spend, cash & carry)</dd><dt>Seating</dt><dd>Open seating under the lights, no table numbers</dd><dt>Entry</dt><dd>Outdoor entry, off the main entrance</dd>`;
+  const go=$('#cgo');go.disabled=false;go.dataset.k='o';go.firstElementChild.textContent='Get outdoor passes';$('#card').classList.add('on');
+  const tgt=OUTDOOR.top.clone().setY(.5);fly={t0:performance.now(),dur:1500,fp:camera.position.clone(),ft:controls.target.clone(),tp:tgt.clone().add(new THREE.Vector3(-14,16,16)),tt:tgt}}
 let fly=null;
 function select(no){st.sel=no;Object.entries(pins).forEach(([k,p])=>p.classList.toggle('sel',k===no));showCard(no);
   const t=TABLES[no];controls.autoRotate=false;
   const tgt=new THREE.Vector3(t.p[0],.6,t.p[1]);const dir=camera.position.clone().sub(controls.target).normalize();
-  const dist=t.area==='VIP booth'?11:t.area==='Bar counter'?8:9;fly={t0:performance.now(),dur:1400,fp:camera.position.clone(),ft:controls.target.clone(),tp:tgt.clone().add(dir.multiplyScalar(dist)).setY(Math.max(4.5,tgt.y+dist*.62)),tt:tgt}}
-function deselect(){st.sel=null;$('#card').classList.remove('on');Object.values(pins).forEach(p=>p.classList.remove('sel'));
+  const dist=t.area==='VIP sofa'?11:9;fly={t0:performance.now(),dur:1400,fp:camera.position.clone(),ft:controls.target.clone(),tp:tgt.clone().add(dir.multiplyScalar(dist)).setY(Math.max(4.5,tgt.y+dist*.62)),tt:tgt}}
+function deselect(){st.sel=null;view='in';drawViews();$('#card').classList.remove('on');Object.values(pins).forEach(p=>p.classList.remove('sel'));
   fly={t0:performance.now(),dur:1600,fp:camera.position.clone(),ft:controls.target.clone(),tp:HOME.pos.clone(),tt:HOME.tgt.clone()};setTimeout(()=>{if(!st.sel)controls.autoRotate=!REDUCE},1700)}
 $('#cx').addEventListener('click',deselect);
-$('#cgo').addEventListener('click',()=>{const no=st.sel;if(!no||TABLES[no].taken)return;
+let view='in';const drawViews=()=>document.querySelectorAll('#views .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v===view));
+$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;drawViews();if(st.sel){st.sel=null;$('#card').classList.remove('on');Object.values(pins).forEach(p=>p.classList.remove('sel'))}
+  const V=view==='site'?SITE:HOME;controls.autoRotate=false;fly={t0:performance.now(),dur:1600,fp:camera.position.clone(),ft:controls.target.clone(),tp:V.pos.clone(),tt:V.tgt.clone()}});
+$('#cgo').addEventListener('click',()=>{if($('#cgo').dataset.k==='o'){location.href='/#passes';return}const no=st.sel;if(!no||!TABLES[no]||TABLES[no].taken)return;
   try{sessionStorage.setItem('crave-book',JSON.stringify({date:st.date,slot:st.slot,table:no,guests:TABLES[no].seats}))}catch(e){}
   location.href='/#book'});
 // pick in 3D
@@ -445,7 +506,7 @@ function frame(){if(!running)return;requestAnimationFrame(frame);
   ledMat.uniforms.t.value=t;dfMat.uniforms.t.value=t;grade.uniforms.t.value=t;
   heads.forEach(({h,ph})=>{h.rotation.z=Math.sin(t*.55+ph)*.55;h.rotation.x=.35+Math.sin(t*.4+ph*1.7)*.35});
   ball.rotation.y=t*.35;
-  const pa=sg.attributes.position.array;spA.forEach((s,i)=>{const a=s.a+t*.18;pa[i*3]=Math.cos(a)*s.r;pa[i*3+1]=s.y;pa[i*3+2]=-4.2+Math.sin(a)*s.r*.7});sg.attributes.position.needsUpdate=true;
+  const pa=sg.attributes.position.array;spA.forEach((s,i)=>{const a=s.a+t*.18;pa[i*3]=BALL.x+Math.cos(a)*s.r;pa[i*3+1]=s.y;pa[i*3+2]=BALL.z+Math.sin(a)*s.r*.7});sg.attributes.position.needsUpdate=true;
   sparks.material.opacity=.55+.45*Math.sin(t*3);
   haze.rotation.y=Math.sin(t*.05)*.08;
   for(const [no,tb] of Object.entries(TABLES)){const sel=st.sel===no;const pulse=tb.taken?0:(.5+.5*Math.sin(t*2.4+tb.p[0]));
@@ -460,6 +521,8 @@ function frame(){if(!running)return;requestAnimationFrame(frame);
   for(const [no,tb] of Object.entries(TABLES)){v3.copy(tb.top).project(camera);const p=pins[no];
     if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1){p.classList.add('hide');continue}p.classList.remove('hide');
     p.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}
+  for(const l of lbls){v3.copy(l.v).project(camera);if(v3.z>1||Math.abs(v3.x)>1.05||Math.abs(v3.y)>1.05){l.d.classList.add('hide');continue}l.d.classList.remove('hide');l.d.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`}
+  v3.copy(OUTDOOR.top).project(camera);if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1)outPin.classList.add('hide');else{outPin.classList.remove('hide');outPin.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}
   composer.render()}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloom.resolution.set(innerWidth,innerHeight);
   if(reflector){reflector.getRenderTarget().setSize(Math.round(innerWidth*renderer.getPixelRatio()*.5),Math.round(innerHeight*renderer.getPixelRatio()*.5))}});

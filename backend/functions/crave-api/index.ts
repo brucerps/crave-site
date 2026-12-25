@@ -29,6 +29,8 @@ const WA_ON = () => !!(Deno.env.get("WA_TOKEN") && Deno.env.get("WA_PHONE_ID"));
 const OTP_WA = () => WA_ON() && Deno.env.get("OTP_VIA_WA") === "1";
 const PAY_ON = () => !!(Deno.env.get("RAZORPAY_KEY_ID") && Deno.env.get("RAZORPAY_KEY_SECRET"));
 const SLOTS = ["7 PM", "8 PM", "9 PM", "10 PM", "11 PM", "12 AM", "1 AM"];
+// Per-guest table pricing on special nights (₹ per person, paid online). A table booked on these nights is held for the whole night.
+const PER_HEAD: Record<string, number> = { "2026-12-31": 4999 };
 const LIVE = () => Deno.env.get("CRAVE_LIVE") === "1"; // launch gate: no test OTPs, no simulated payments
 // Simulated (free) payments only when TEST_PAY=1 is set on purpose. Otherwise a paid item is refused until Razorpay is connected:
 // no QR / booking code is ever issued for money that was not actually received.
@@ -222,9 +224,11 @@ const pub: Record<string, (b: any, req: Request) => Promise<Response>> = {
     await db.rpc("crave_release_noshows");
     const [{ data: t }, { data: taken }] = await Promise.all([
       db.from("crave_tables").select("no,area,seats,x,y,min_spend").order("y").order("x"),
-      db.from("crave_orders").select("table_no").eq("kind", "booking").eq("event_date", date).eq("slot", slot).not("status", "in", "(cancelled,no_show)")]);
+      PER_HEAD[date]
+        ? db.from("crave_orders").select("table_no").eq("kind", "booking").eq("event_date", date).not("status", "in", "(cancelled,no_show)")
+        : db.from("crave_orders").select("table_no").eq("kind", "booking").eq("event_date", date).eq("slot", slot).not("status", "in", "(cancelled,no_show)")]);
     const tk = new Set((taken ?? []).map((r: any) => r.table_no));
-    return out({ ok: true, date, slot, tables: (t ?? []).map((x: any) => ({ ...x, taken: tk.has(x.no) })) });
+    return out({ ok: true, date, slot, per_head: PER_HEAD[date] ?? 0, tables: (t ?? []).map((x: any) => ({ ...x, taken: tk.has(x.no) })) });
   },
   async otp_challenge() {
     const c = Date.now().toString(36) + "." + rand(10);
@@ -367,13 +371,21 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     if (guests > t.seats) return fail(`Table ${t.no} seats ${t.seats}. Pick a bigger table`);
     const name = clean(b.name, 40); if (!name) return fail("Enter your name");
     await db.rpc("crave_release_noshows");
+    const ph = PER_HEAD[date] ?? 0;
+    if (ph) {
+      const { data: busy } = await db.from("crave_orders").select("id").eq("kind", "booking").eq("event_date", date).eq("table_no", t.no).not("status", "in", "(cancelled,no_show)").limit(1);
+      if (busy?.length) return fail(`Table ${t.no} is already booked for that night. Pick another`, 409);
+    }
     const { data: mine } = await db.from("crave_orders").select("event_date").eq("phone", phone).eq("kind", "booking").eq("status", "confirmed").gte("event_date", today());
     if ((mine ?? []).filter((r: any) => r.event_date === date).length >= 2) return fail("You already have 2 tables booked that night. Call 96769 66574 for bigger groups");
     if ((mine ?? []).length >= 4) return fail("You have 4 upcoming bookings already. Cancel one in My Crave first");
+    if (b.email && !emailOk(b.email)) return fail("Enter a valid email, or leave it empty");
+    const gate = ph ? await payGate("book", b, phone, ph * guests, `Table ${t.no} · ${guests} × NYE Inside VIP ₹${ph} (${fmt(date)})`) : null; if (gate) return gate;
     await ensureCustomer(phone, name);
-    if (b.email) { const e = emailOk(b.email); if (!e) return fail("Enter a valid email, or leave it empty"); await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
-    const o = { id: "TB-" + rand(6), secret: rand(8), kind: "booking", name, phone, event: `${t.area} table`, event_date: date, slot: b.slot,
-      qty: guests, total: 0, table_no: t.no, paid: false, status: "confirmed", details: { min_spend: t.min_spend, area: t.area } };
+    if (b.email) { const e = emailOk(b.email); if (e) await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
+    const o = { id: "TB-" + rand(6), secret: rand(8), kind: "booking", name, phone, event: ph ? `NYE Inside VIP · ${t.area}` : `${t.area} table`, event_date: date, slot: b.slot,
+      qty: guests, total: ph * guests, table_no: t.no, paid: !!ph, status: "confirmed",
+      details: { min_spend: t.min_spend, area: t.area, ...(ph ? { per_head: ph, payment: TRUSTED.has(b) ? b._payment_id : "test_mode" } : {}) } };
     const { error } = await db.from("crave_orders").insert(o);
     if (error) return fail(error.code === "23505" ? `Table ${t.no} was just booked for ${b.slot}. Pick another` : "Could not book. Try again", error.code === "23505" ? 409 : 500);
     const whatsapp = await confirmOrder(o);
