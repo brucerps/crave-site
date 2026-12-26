@@ -107,15 +107,19 @@ async function wa(phone: string, name: string, components: unknown[], tries = 2)
   const body = await r.json().catch(() => ({}));
   if (!r.ok && r.status >= 500 && tries > 1) return wa(phone, name, components, tries - 1);
   if (!r.ok) await alert("whatsapp", `WhatsApp ${name} failed: ${String(body?.error?.message ?? r.status).slice(0, 160)}`);
-  if (r.ok) await trackWa(body, phone, "template", name);
+  if (r.ok) { const txt = (components as any[]).flatMap((c: any) => (c.parameters ?? []).filter((x: any) => x.type === "text").map((x: any) => x.text)).join(" · "); const hv = (components as any[]).find((c: any) => c.type === "header")?.parameters?.[0]; await trackWa(body, phone, "template", name, txt || `[${name}]`, hv?.type ?? null, hv?.[hv?.type]?.link ?? null); }
   return { status: r.ok ? "sent" : "failed", response: body };
 }
-async function trackWa(body: any, phone: string, kind: string, template: string | null) {
+async function trackWa(body: any, phone: string, kind: string, template: string | null, text = "", mtype: string | null = null, murl: string | null = null, staffId: string | null = null) {
   const id = body?.messages?.[0]?.id; if (!id) return;
-  try { await db.from("crave_wa_msgs").upsert({ wamid: id, phone, kind, template, status: "sent" }); } catch (_e) { /* tracking never blocks a send */ }
+  try {
+    await db.from("crave_wa_msgs").upsert({ wamid: id, phone, kind, template, status: "sent" });
+    await db.from("crave_wa_chat").insert({ phone, dir: "out", body: text.slice(0, 2000), media_type: mtype, media_url: murl, wamid: id, staff_id: staffId });
+    await db.from("crave_wa_inbox").upsert({ phone, last_at: new Date().toISOString() }, { onConflict: "phone" });
+  } catch (_e) { /* tracking never blocks a send */ }
 }
 // Free-form message, only allowed inside the 24-hour window after the guest last messaged Crave.
-async function waFree(phone: string, text: string, img: string, vid: string): Promise<{ status: string; response: any }> {
+async function waFree(phone: string, text: string, img: string, vid: string, staffId: string | null = null): Promise<{ status: string; response: any }> {
   if (!WA_ON()) return { status: "queued_not_connected", response: null };
   const msg: any = { messaging_product: "whatsapp", to: "91" + phone };
   if (vid) { msg.type = "video"; msg.video = { link: vid, caption: text }; }
@@ -125,7 +129,7 @@ async function waFree(phone: string, text: string, img: string, vid: string): Pr
   try { r = await fetch(`https://graph.facebook.com/v21.0/${Deno.env.get("WA_PHONE_ID")}/messages`, { method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("WA_TOKEN")}`, "Content-Type": "application/json" }, body: JSON.stringify(msg) }); }
   catch (_e) { return { status: "failed", response: null }; }
   const body = await r.json().catch(() => ({}));
-  if (r.ok) await trackWa(body, phone, "chat", null);
+  if (r.ok) await trackWa(body, phone, "chat", null, text, vid ? "video" : img ? "image" : null, vid || img || null, staffId);
   return { status: r.ok ? "sent" : "failed", response: body };
 }
 const WA_RANK: Record<string, number> = { sent: 1, delivered: 2, read: 3, failed: 4 };
@@ -756,6 +760,39 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (bcId) { const { data: cur } = await db.from("crave_broadcasts").select("sent,failed").eq("id", bcId).single(); await db.from("crave_broadcasts").update({ sent: (cur?.sent ?? 0) + sent, failed: (cur?.failed ?? 0) + failed }).eq("id", bcId); }
     return out({ ok: true, sent, failed, skipped, chat, errors, broadcast_id: bcId });
   },
+  async inbox_list(_b, s) {
+    if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
+    const { data } = await db.from("crave_wa_inbox").select("phone,name,last_text,last_in_at,last_at,unread").order("last_at", { ascending: false, nullsFirst: false }).limit(200);
+    const ps = (data ?? []).map((r: any) => r.phone);
+    const { data: cs } = ps.length ? await db.from("crave_customers").select("phone,name").in("phone", ps) : { data: [] };
+    const cn = new Map((cs ?? []).map((c: any) => [c.phone, c.name]));
+    return out({ ok: true, threads: (data ?? []).map((r: any) => ({ ...r, name: cn.get(r.phone) || r.name || "", open: !!r.last_in_at && Date.now() - new Date(r.last_in_at).getTime() < 24 * 3600e3 })), unread: (data ?? []).reduce((a: number, r: any) => a + (r.unread || 0), 0) });
+  },
+  async inbox_thread(b, s) {
+    if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
+    const p = phoneOf(b.phone); if (!p) return fail("Bad number");
+    const { data } = await db.from("crave_wa_chat").select("id,dir,body,media_type,media_url,wamid,created_at").eq("phone", p).order("created_at", { ascending: false }).limit(100);
+    const ids = (data ?? []).filter((m: any) => m.dir === "out" && m.wamid).map((m: any) => m.wamid);
+    const { data: st } = ids.length ? await db.from("crave_wa_msgs").select("wamid,status,error").in("wamid", ids) : { data: [] };
+    const sm = new Map((st ?? []).map((x: any) => [x.wamid, x]));
+    await db.from("crave_wa_inbox").update({ unread: 0 }).eq("phone", p);
+    const { data: th } = await db.from("crave_wa_inbox").select("last_in_at").eq("phone", p).maybeSingle();
+    return out({ ok: true, open: !!th?.last_in_at && Date.now() - new Date(th.last_in_at).getTime() < 24 * 3600e3, msgs: (data ?? []).reverse().map((m: any) => ({ ...m, status: sm.get(m.wamid)?.status ?? null, error: sm.get(m.wamid)?.error ?? null })) });
+  },
+  async inbox_reply(b, s) {
+    if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
+    if (!WA_ON()) return fail("WhatsApp is not connected yet");
+    const p = phoneOf(b.phone); if (!p) return fail("Bad number");
+    const text = clean(b.text, 2000); const img = String(b.image_url ?? ""), vid = String(b.video_url ?? "");
+    const MEDIA = Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/crave-media/";
+    if ((img && !img.startsWith(MEDIA)) || (vid && !vid.startsWith(MEDIA))) return fail("Upload the photo or video again");
+    if (!text && !img && !vid) return fail("Write a message");
+    const { data: th } = await db.from("crave_wa_inbox").select("last_in_at").eq("phone", p).maybeSingle();
+    if (!th?.last_in_at || Date.now() - new Date(th.last_in_at).getTime() > 24 * 3600e3) return fail("More than 24 hours since they last messaged. WhatsApp only allows a broadcast template now (use the WhatsApp broadcast tab).");
+    const r = await waFree(p, text, img, vid, s.id);
+    if (r.status !== "sent") return fail(String(r.response?.error?.message ?? "Could not send").slice(0, 160));
+    return out({ ok: true });
+  },
   async broadcast_report(b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
     let q = db.from("crave_broadcasts").select("id,audience,var1,sent,failed,created_at"); if (Number(b.id)) q = q.eq("id", Number(b.id));
@@ -937,7 +974,14 @@ async function hooks(req: Request, hook: string): Promise<Response> {
       await db.from("crave_wa_msgs").update({ status: st.status, error: e ? waReason(Number(e.code), String(e.title ?? e.message ?? "")) : null, updated_at: new Date().toISOString() }).eq("wamid", st.id);
     }
     for (const en of j.entry ?? []) for (const ch of en.changes ?? []) for (const m of ch.value?.messages ?? []) {
-      { const pi = phoneOf(m.from); if (pi) await db.from("crave_wa_inbox").upsert({ phone: pi, last_in_at: new Date(Number(m.timestamp) * 1000 || Date.now()).toISOString(), last_text: String(m.text?.body ?? m.button?.text ?? m.type ?? "").slice(0, 200) }); }
+      { const pi = phoneOf(m.from); if (pi) {
+        const at = new Date(Number(m.timestamp) * 1000 || Date.now()).toISOString();
+        const txt = String(m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? m[m.type]?.caption ?? "").slice(0, 2000);
+        const nm = String((ch.value?.contacts ?? []).find((c: any) => phoneOf(c.wa_id) === pi)?.profile?.name ?? "").slice(0, 60);
+        const { data: th } = await db.from("crave_wa_inbox").select("unread,name").eq("phone", pi).maybeSingle();
+        await db.from("crave_wa_inbox").upsert({ phone: pi, last_in_at: at, last_at: at, last_text: (txt || `[${m.type}]`).slice(0, 200), unread: (th?.unread ?? 0) + 1, name: nm || th?.name || null });
+        await db.from("crave_wa_chat").insert({ phone: pi, dir: "in", body: txt || null, media_type: ["image", "video", "audio", "document", "sticker", "location"].includes(m.type) ? m.type : null, wamid: m.id, created_at: at });
+      } }
       const p = phoneOf(m.from); const t = String(m.text?.body ?? m.button?.text ?? "").trim().toUpperCase();
       if (!p) continue;
       if (/^(STOP|UNSUBSCRIBE|STOP PROMOTIONS)$/.test(t)) { await db.from("crave_wa_optouts").upsert({ phone: p }); await db.from("crave_customers").update({ wa_optin: false }).eq("phone", p); }
