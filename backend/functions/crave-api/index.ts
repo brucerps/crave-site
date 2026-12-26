@@ -132,6 +132,22 @@ async function waFree(phone: string, text: string, img: string, vid: string, sta
   if (r.ok) await trackWa(body, phone, "chat", null, text, vid ? "video" : img ? "image" : null, vid || img || null, staffId);
   return { status: r.ok ? "sent" : "failed", response: body };
 }
+// Copies a photo/video/voice note/document a guest sent into Crave's storage so staff can see it in the inbox.
+async function saveWaMedia(id: string, mime: string): Promise<string | null> {
+  try {
+    const tok = Deno.env.get("WA_TOKEN")!;
+    const meta = await (await fetch(`https://graph.facebook.com/v21.0/${id}`, { headers: { Authorization: `Bearer ${tok}` } })).json();
+    if (!meta?.url || Number(meta.file_size ?? 0) > 16 * 1024 * 1024) return null;
+    const r = await fetch(meta.url, { headers: { Authorization: `Bearer ${tok}` } }); if (!r.ok) return null;
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const type = String(meta.mime_type ?? mime ?? "application/octet-stream").split(";")[0];
+    const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "audio/ogg": "ogg", "audio/mpeg": "mp3", "application/pdf": "pdf" } as Record<string, string>)[type] ?? "bin";
+    const path = `inbox/${today()}-${rand(10)}.${ext}`;
+    const { error } = await db.storage.from("crave-media").upload(path, bytes, { contentType: type, upsert: false });
+    if (error) return null;
+    return Deno.env.get("SUPABASE_URL") + "/storage/v1/object/public/crave-media/" + path;
+  } catch (_e) { return null; }
+}
 const WA_RANK: Record<string, number> = { sent: 1, delivered: 2, read: 3, failed: 4 };
 function waReason(code: number, title: string) {
   const m: Record<number, string> = {
@@ -1006,7 +1022,10 @@ async function hooks(req: Request, hook: string): Promise<Response> {
         const nm = String((ch.value?.contacts ?? []).find((c: any) => phoneOf(c.wa_id) === pi)?.profile?.name ?? "").slice(0, 60);
         const { data: th } = await db.from("crave_wa_inbox").select("unread,name").eq("phone", pi).maybeSingle();
         await db.from("crave_wa_inbox").upsert({ phone: pi, last_in_at: at, last_at: at, last_text: (txt || `[${m.type}]`).slice(0, 200), unread: (th?.unread ?? 0) + 1, name: nm || th?.name || null });
-        await db.from("crave_wa_chat").insert({ phone: pi, dir: "in", body: txt || null, media_type: ["image", "video", "audio", "document", "sticker", "location"].includes(m.type) ? m.type : null, wamid: m.id, created_at: at });
+        const mt = ["image", "video", "audio", "document", "sticker", "location"].includes(m.type) ? m.type : null;
+        let murl: string | null = null;
+        if (mt && m[mt]?.id) murl = await saveWaMedia(String(m[mt].id), String(m[mt].mime_type ?? ""));
+        await db.from("crave_wa_chat").insert({ phone: pi, dir: "in", body: txt || null, media_type: mt, media_url: murl, wamid: m.id, created_at: at });
       } }
       const p = phoneOf(m.from); const t = String(m.text?.body ?? m.button?.text ?? "").trim().toUpperCase();
       if (!p) continue;
