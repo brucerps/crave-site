@@ -535,7 +535,7 @@ let view='in';const drawViews=()=>document.querySelectorAll('#views .chip').forE
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;drawViews();if(st.sel){st.sel=null;$('#card').classList.remove('on');Object.values(pins).forEach(p=>p.classList.remove('sel'))}
   const V=view==='site'?SITE:HOME;controls.autoRotate=false;fly={t0:performance.now(),dur:1600,fp:camera.position.clone(),ft:controls.target.clone(),tp:V.pos.clone(),tt:V.tgt.clone()}});
 $('#cgo').addEventListener('click',()=>{if($('#cgo').dataset.k==='o'){location.href='/#passes';return}const no=st.sel;if(!no||!TABLES[no]||TABLES[no].taken)return;
-  if(!st.known||!st.known.has(no)||(st.date==='2026-12-31'&&!st.pay)){const t=TABLES[no];const msg=`Hi Crave! I'd like to book ${(NAME[t.area]||'Table ')+no} (Inside VIP, up to ${t.seats} guests) for ${fmtD(st.date)}.`;
+  if(!st.known||!st.known.has(no)||(st.date==='2026-12-31'&&(!st.pay||!st.ph))){const t=TABLES[no];const msg=`Hi Crave! I'd like to book ${(NAME[t.area]||'Table ')+no} (Inside VIP, up to ${t.seats} guests) for ${fmtD(st.date)}.`;
     location.href='https://wa.me/919885868129?text='+encodeURIComponent(msg);return}
   try{sessionStorage.setItem('crave-book',JSON.stringify({date:st.date,slot:st.slot,table:no,guests:TABLES[no].seats}))}catch(e){}
   location.href='/#book'});
