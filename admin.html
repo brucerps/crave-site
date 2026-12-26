@@ -216,8 +216,10 @@ function loginView(){return `<div class="login">${WMK('wl')}<p class="kick">Staf
 <p class="sm" style="margin-top:28px"><a href="https://thecraverestobar.in/" style="color:var(--gold-l)">Back to the Crave website</a></p></div>`}
 
 const TABS=s=>{const crave=s.outlet==='crave',r=s.role;
-  /* Door staff at Crave: scan entry QRs, table orders, tonight's bookings, events */
-  if(r==='staff'&&crave)return [['door','Scan QR'],['orders','Table orders'],['tonight','Bookings'],['events','Events']];
+  /* Doorman at Crave: scan entry QRs and check tonight's guest list, nothing else */
+  if(r==='door')return [['door','Scan QR'],['tonight','Guest list']];
+  /* Floor staff at Crave (waiters, others): table orders, tonight's bookings, events */
+  if(r==='staff'&&crave)return [['orders','Table orders'],['tonight','Bookings'],['events','Events']];
   /* Counter staff at partner restaurants: scan offers, give Crave points on bills */
   if(r==='staff')return [['door','Scan offer'],['bill','Billing & points']];
   /* Finance: money only */
@@ -405,7 +407,7 @@ manage(){let ent='menu',data=null;
   load()},
 staff(){const OUTL={crave:'Crave','outlet-a':'Restaurant A','outlet-b':'Restaurant B'};
   const pinBox=(name,pin)=>card(true,`PIN for ${name}: ${pin}`,null,'Shown once. Give it to them privately; it can’t be seen again (reset it if lost).');
-  const form=r=>{$('#sform').innerHTML=`<form id="sf" class="card" novalidate style="margin-top:12px"><div class="row"><div><label>Name</label><input name="name" value="${esc(r?r.name:'')}"></div><div><label>Outlet</label><select name="outlet">${Object.entries(OUTL).map(([k,v])=>`<option value="${k}" ${r&&r.outlet===k?'selected':''}>${v}</option>`).join('')}</select></div></div><label>Role</label><select name="role">${[['staff','Staff (door / counter)'],['manager','Manager'],['finance','Finance'],['owner','Owner']].map(([k,v])=>`<option value="${k}" ${r&&r.role===k?'selected':''}>${v}</option>`).join('')}</select>${r?`<label class="chk"><input type="checkbox" name="active" ${r.active?'checked':''}> Active (untick when they leave)</label>`:''}<p class="err" id="sfe"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="width:auto">${r?'Save':'Add and create PIN'}</button>${r?'<button type="button" class="btn o" id="spin" style="width:auto">Reset PIN</button>':''}<button type="button" class="btn o" id="sclose" style="width:auto">Close</button></div></form>`;
+  const form=r=>{$('#sform').innerHTML=`<form id="sf" class="card" novalidate style="margin-top:12px"><div class="row"><div><label>Name</label><input name="name" value="${esc(r?r.name:'')}"></div><div><label>Outlet</label><select name="outlet">${Object.entries(OUTL).map(([k,v])=>`<option value="${k}" ${r&&r.outlet===k?'selected':''}>${v}</option>`).join('')}</select></div></div><label>Role</label><select name="role">${[['door','Doorman (scan entry)'],['staff','Staff (floor / counter)'],['manager','Manager'],['finance','Finance (counter)'],['owner','Owner']].map(([k,v])=>`<option value="${k}" ${r&&r.role===k?'selected':''}>${v}</option>`).join('')}</select>${r?`<label class="chk"><input type="checkbox" name="active" ${r.active?'checked':''}> Active (untick when they leave)</label>`:''}<p class="err" id="sfe"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="width:auto">${r?'Save':'Add and create PIN'}</button>${r?'<button type="button" class="btn o" id="spin" style="width:auto">Reset PIN</button>':''}<button type="button" class="btn o" id="sclose" style="width:auto">Close</button></div></form>`;
     $('#sclose').onclick=()=>$('#sform').innerHTML='';
     $('#sf').onsubmit=async e=>{e.preventDefault();const f=e.target;const j=await api('staff_save',{id:r?r.id:null,name:f.name.value,outlet:f.outlet.value,role:f.role.value,active:r?f.active.checked:true});if(!j.ok){$('#sfe').textContent=j.error;return}$('#sform').innerHTML=j.pin?pinBox(f.name.value,j.pin):'';load()};
     const p=$('#spin');if(p)p.onclick=async()=>{if(!confirm('Make a new PIN? The old one stops working now.'))return;const j=await api('staff_pin_reset',{id:r.id});if(!j.ok){$('#sfe').textContent=j.error;return}$('#sform').innerHTML=pinBox(r.name,j.pin)}};

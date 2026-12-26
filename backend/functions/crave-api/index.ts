@@ -790,7 +790,7 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (s.role !== "owner") return fail("Only the owner can manage staff", 403);
     const name = clean(b.name, 40); if (!name) return fail("Enter a name");
     const outlet = ["crave", "outlet-a", "outlet-b"].includes(b.outlet) ? b.outlet : null; if (!outlet) return fail("Pick an outlet");
-    const role = ["staff", "manager", "finance", "owner"].includes(b.role) ? b.role : null; if (!role) return fail("Pick a role");
+    const role = ["door", "staff", "manager", "finance", "owner"].includes(b.role) ? b.role : null; if (!role) return fail("Pick a role");
     if (b.id) {
       if (b.id === s.id && (b.active === false || role !== "owner")) return fail("You can't remove your own owner access");
       await db.from("crave_staff").update({ name, outlet, role, active: b.active !== false }).eq("id", b.id);
