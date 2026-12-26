@@ -62,8 +62,8 @@
 <div class="ui ctl">
   <div><div class="kick">Pick your spot</div><h1 class="h">The Crave, in 3D.</h1></div>
   <div class="when"><input type="date" id="dt" aria-label="Date"><div id="slots" class="when"></div></div>
-  <div class="when" id="views"><button class="chip" data-v="in" aria-pressed="true">Indoor floor</button><button class="chip" data-v="site" aria-pressed="false">Whole venue</button></div>
-  <div class="key"><div><b>T1–T10</b>VIP table · 6 seats</div><div><b>V1–V5</b>VIP sofa · 8 seats</div><div><b>R1–R10</b>Round table · 4 seats</div><div><b class="g">Outdoor</b>Open lawn · passes</div></div>
+  <div class="when" id="views"><button class="chip" data-v="in" aria-pressed="true">Inside VIP</button><button class="chip" data-v="site" aria-pressed="false">Whole venue</button></div>
+  <div class="key"><div><b>T1–T10</b>VIP table · 6 seats</div><div><b>V1–V5</b>VIP sofa · 8 seats</div><div><b>R1–R10</b>Round table · 4 seats</div><div><b class="g">Outside</b>Open lawn · passes</div></div>
   <div class="legend"><span><i class="f"></i>Available</span><span><i class="t"></i>Booked</span><span><i class="w"></i>Way in</span></div>
   <div class="hint">Drag to look around · Pinch or scroll to zoom · Tap a table</div>
 </div>
@@ -442,7 +442,7 @@ for(const [no,t] of Object.entries(TABLES)){
 }
 // place labels (not bookable)
 const PLACES=[['DJ',new THREE.Vector3(-7.4,3.4,-D/2+2)],['Bar',new THREE.Vector3(1,3,-D/2+2.4)],['Dance floor',new THREE.Vector3(-.6,1.2,-D/2+7.6)],['Washroom',new THREE.Vector3(W/2-2.6,3.8,-D/2+3.2)],
-  ['Indoor entry',new THREE.Vector3(DOORX,3.9,D/2+.4)],['Main entry',new THREE.Vector3(-W/2-.6,7,D/2+GAP/2)],['Outdoor entry',new THREE.Vector3(0,3.2,D/2+GAP)],
+  ['Inside VIP entry',new THREE.Vector3(DOORX,3.9,D/2+.4)],['Main entry',new THREE.Vector3(-W/2-.6,7,D/2+GAP/2)],['Outside entry',new THREE.Vector3(0,3.2,D/2+GAP)],
   ['Road',new THREE.Vector3(-(W/2+1.2+ROADW/2),.6,4)],['Sagar Nagar Beach Road',new THREE.Vector3(0,.6,D/2+GAP+OUT+1.2+ROADW/2)]];
 const OUTDOOR={top:new THREE.Vector3(0,4.8,D/2+GAP+OUT/2)};
 // way-in arrows: from the main entry on the road, along the forecourt, to the indoor and outdoor entries
@@ -457,8 +457,8 @@ wayPath([[-5,D/2+GAP/2],[-1.6,D/2+GAP/2+.6],[0,D/2+GAP-.6],[0,D/2+GAP+2.2]]);
 // zone tags on the floor
 const zoneTag=(txt,sub,x,z,col)=>{const c=document.createElement('canvas');c.width=1024;c.height=256;const g=c.getContext('2d');g.textAlign='center';g.fillStyle=col;g.font='600 92px Montserrat,sans-serif';g.fillText(txt,512,120);g.globalAlpha=.75;g.font='500 54px Montserrat,sans-serif';g.fillText(sub,512,205);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);m.renderOrder=2;scene.add(m)};
-zoneTag('INDOOR VIP','₹4,999 per guest · unlimited',4.2,D/2-2.2,'#f3d58a');
-zoneTag('PREMIUM OUTSIDE','₹1,999 · fully redeemable',0,D/2+GAP+OUT-2.4,'#bfe8cc');
+zoneTag('INSIDE VIP','₹4,999 per guest · unlimited',4.2,D/2-2.2,'#f3d58a');
+zoneTag('OUTSIDE','₹1,999 · fully redeemable',0,D/2+GAP+OUT-2.4,'#bfe8cc');
 prog(.75);
 
 /* ---------- haze ---------- */
@@ -509,18 +509,18 @@ drawSlots();
 const pinsEl=$('#pins');const pins={};
 for(const no of Object.keys(TABLES)){const d=document.createElement('div');d.className='pin';d.innerHTML=`<b>${no}</b><i></i>`;d.addEventListener('click',e=>{e.stopPropagation();select(no)});pinsEl.appendChild(d);pins[no]=d}
 const lbls=PLACES.map(([txt,v])=>{const d=document.createElement('div');d.className='lbl';d.textContent=txt;pinsEl.appendChild(d);return {d,v}});
-const outPin=document.createElement('div');outPin.className='pin out';outPin.innerHTML='<b>Outdoor · ₹1,999</b><i></i>';outPin.addEventListener('click',e=>{e.stopPropagation();selectOutdoor()});pinsEl.appendChild(outPin);
+const outPin=document.createElement('div');outPin.className='pin out';outPin.innerHTML='<b>Outside · ₹1,999</b><i></i>';outPin.addEventListener('click',e=>{e.stopPropagation();selectOutdoor()});pinsEl.appendChild(outPin);
 const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
 const fmtD=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
 const NAME={'VIP dining':'VIP Table ','VIP sofa':'VIP Sofa ','Round table':'Table '};
-function showCard(no){const t=TABLES[no];$('#ck').textContent=t.area==='Round table'?'Indoor · round table':'Indoor · '+t.area;$('#ch').textContent=(NAME[t.area]||'Table ')+no;
+function showCard(no){const t=TABLES[no];$('#ck').textContent=t.area==='Round table'?'Inside VIP · round table':'Inside VIP · '+t.area.replace('VIP ','');$('#ch').textContent=(NAME[t.area]||'Table ')+no;
   $('#cd').innerHTML=`<dt>Seats</dt><dd>Up to ${t.seats} guests</dd><dt>Price</dt><dd>${st.ph?inr(st.ph)+' per guest · unlimited food & drinks':'No minimum spend'}</dd><dt>When</dt><dd>${fmtD(st.date)} · ${st.ph?'6 PM onwards, whole night':st.slot}</dd>
    <dt>Status</dt><dd><span class="st ${t.taken?'no':''}"><i></i>${t.taken?(st.ph?'Booked for the night':'Booked for this slot'):st.live?'Available':'Check availability'}</span></dd>`;
   const go=$('#cgo');go.disabled=!!t.taken;go.dataset.k='t';go.firstElementChild.textContent=t.taken?(st.ph?'Pick another table':'Pick another time'):'Book this table';$('#card').classList.add('on')}
 function selectOutdoor(){st.sel='OUT';Object.values(pins).forEach(p=>p.classList.remove('sel'));controls.autoRotate=false;
-  $('#ck').textContent='Open-air lawn';$('#ch').textContent='Premium Outside';
-  $('#cd').innerHTML=`<dt>Price</dt><dd>${inr(1999)} · fully redeemable (minimum spend, cash & carry)</dd><dt>Seating</dt><dd>Open seating under the lights, no table numbers</dd><dt>Entry</dt><dd>Outdoor entry, off the main entrance</dd>`;
-  const go=$('#cgo');go.disabled=false;go.dataset.k='o';go.firstElementChild.textContent='Get outdoor passes';$('#card').classList.add('on');
+  $('#ck').textContent='Open-air lawn';$('#ch').textContent='Outside';
+  $('#cd').innerHTML=`<dt>Price</dt><dd>${inr(1999)} · fully redeemable (minimum spend, cash & carry)</dd><dt>Seating</dt><dd>Open seating under the lights, no table numbers</dd><dt>Entry</dt><dd>Outside entry, off the main entrance</dd>`;
+  const go=$('#cgo');go.disabled=false;go.dataset.k='o';go.firstElementChild.textContent='Get Outside passes';$('#card').classList.add('on');
   const tgt=OUTDOOR.top.clone().setY(.5);fly={t0:performance.now(),dur:1500,fp:camera.position.clone(),ft:controls.target.clone(),tp:tgt.clone().add(new THREE.Vector3(-14,16,16)),tt:tgt}}
 let fly=null;
 function select(no){st.sel=no;Object.entries(pins).forEach(([k,p])=>p.classList.toggle('sel',k===no));showCard(no);
