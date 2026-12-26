@@ -776,6 +776,16 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (!s3?.success) return fail("Setting the picture failed: " + String(s3?.error?.message ?? "unknown").slice(0, 160));
     return out({ ok: true });
   },
+  async wa_subscribe(_b, s) {
+    if (s.role !== "owner") return fail("Only the owner can connect the WhatsApp inbox", 403);
+    if (!WA_ON()) return fail("WhatsApp is not connected yet");
+    const waba = Deno.env.get("WA_WABA_ID") ?? "2298859621042748", tok = Deno.env.get("WA_TOKEN")!, G = "https://graph.facebook.com/v21.0";
+    const sub = await (await fetch(`${G}/${waba}/subscribed_apps`, { method: "POST", headers: { Authorization: `Bearer ${tok}` } })).json();
+    const list = await (await fetch(`${G}/${waba}/subscribed_apps`, { headers: { Authorization: `Bearer ${tok}` } })).json();
+    const apps = (list?.data ?? []).map((a: any) => a?.whatsapp_business_api_data?.name ?? a?.name ?? a?.id).filter(Boolean);
+    if (!sub?.success) return fail("Meta refused: " + String(sub?.error?.message ?? "unknown").slice(0, 200));
+    return out({ ok: true, apps });
+  },
   async inbox_list(_b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
     const { data } = await db.from("crave_wa_inbox").select("phone,name,last_text,last_in_at,last_at,unread").order("last_at", { ascending: false, nullsFirst: false }).limit(200);
