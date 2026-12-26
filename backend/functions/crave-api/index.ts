@@ -53,6 +53,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function payGate(action: string, b: any, phone: string, amount: number, label: string): Promise<Response | null> {
   if (!(amount > 0) || TRUSTED.has(b)) return null;
   if (!PAY_ON()) return testPayOk() ? null : fail("Online payment is being switched on. Please try again shortly", 503);
+  { const { data: ce } = await db.from("crave_customers").select("email").eq("phone", phone).maybeSingle();
+    if (!ce?.email) return out({ ok: false, need_email: true, error: "Enter your email. Your ticket and receipt are sent there" }, 400); }
   const base = amount * 100, fee = Math.round(base * FEE_PCT() / 100), total = base + fee;
   const id = "PY-" + rand(10);
   const { action: _a, ...rest } = b;
@@ -271,6 +273,7 @@ const pub: Record<string, (b: any, req: Request) => Promise<Response>> = {
     await db.from("crave_otps").update({ used: true }).eq("id", o.id);
     await ensureCustomer(phone, clean(b.name, 40));
     if (b.wa_optin) await db.from("crave_customers").update({ wa_optin: true }).eq("phone", phone);
+    { const e = emailOk(b.email); if (e) await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
     const t = token();
     await db.from("crave_sessions").insert({ token: t, kind: "customer", phone, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() });
     const { data: c } = await db.from("crave_customers").select("name").eq("phone", phone).single();

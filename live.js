@@ -30,7 +30,9 @@ const cfg=async()=>CFG||(CFG=await api('config'));
 let RZP=null;
 const loadRzp=()=>RZP||(RZP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.onload=ok;sc.onerror=()=>{RZP=null;no()};document.head.appendChild(sc)}));
 async function payApi(action,data={}){
-  const j=await api(action,data);if(!j.ok||!j.pay)return j;
+  let j=await api(action,data);
+  if(!j.ok&&j.need_email){const em=(prompt('Enter your email. Your ticket and receipt are sent there')||'').trim();if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(em))return {ok:false,error:'Enter a valid email to continue'};const u=await api('profile',{email:em});if(!u.ok)return u;j=await api(action,{...data,email:em})}
+  if(!j.ok||!j.pay)return j;
   try{await loadRzp()}catch(e){return {ok:false,error:'Could not open the payment window. Check your internet and try again.'}}
   const p=j.pay;
   const r=await new Promise(done=>{const rz=new window.Razorpay({key:p.key,order_id:p.order_id,amount:p.amount,currency:'INR',name:'The Crave Restobar',description:p.label+(p.fee?` (incl. ₹${(p.fee/100).toFixed(2)} convenience fee)`:''),
@@ -56,7 +58,7 @@ async function solvePow(){const ch=await api('otp_challenge');if(!ch.ok)return n
 /* ---------- login ---------- */
 const login=()=>`<section class="os"><div class="wrap" style="max-width:560px">${head('Welcome to Crave','Log in','Your phone number is your Crave account. Points from Crave and our partner restaurants, your wallet and every booking live here.')}
 <div class="box"><form id="lg" novalidate><label class="lbl" for="lgp">Mobile number</label><div style="display:flex;gap:8px"><span style="display:flex;align-items:center;padding:0 12px;border:1px solid #3d342a;color:#a99f8e">+91</span><input id="lgp" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98765 43210"></div>
-<div id="lgo" hidden><label class="lbl" for="lgc">OTP sent on WhatsApp</label><input id="lgc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><label class="lbl" for="lgn">Your name</label><input id="lgn" autocomplete="name" maxlength="40" placeholder="So we can greet you at the door"><label class="optin"><input type="checkbox" id="lgw" checked> Send me Crave Club updates and event offers on WhatsApp</label></div>
+<div id="lgo" hidden><label class="lbl" for="lgc">OTP sent on WhatsApp</label><input id="lgc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><label class="lbl" for="lgn">Your name</label><input id="lgn" autocomplete="name" maxlength="40" placeholder="So we can greet you at the door"><label class="lbl" for="lgm">Email (required)</label><input id="lgm" type="email" autocomplete="email" maxlength="120" required placeholder="Tickets and receipts come here"><label class="optin"><input type="checkbox" id="lgw" checked> Send me Crave Club updates and event offers on WhatsApp</label></div>
 <input type="text" name="website" id="lghp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 <p class="err" id="lge" role="alert"></p><button class="btn-g" id="lgb" style="width:100%">Send OTP</button></form></div></div></section>${foot()}`;
 function mountLogin(){showMode();if(SES){location.hash='#me';return}
@@ -69,7 +71,8 @@ function mountLogin(){showMode();if(SES){location.hash='#me';return}
       if(!j.ok){b.textContent='Send OTP';e.textContent=j.error;return}
       step=2;$('#lgo').hidden=false;$('#lgp').readOnly=true;b.textContent='Log in';$('#lgc').focus();
       if(j.test_otp){e.style.color='#c9a65e';e.textContent='Test mode: your OTP is '+j.test_otp}}
-    else{b.textContent='Checking…';const j=await api('otp_verify',{phone,code:$('#lgc').value.trim(),name:$('#lgn').value.trim(),wa_optin:$('#lgw').checked});b.disabled=false;b.textContent='Log in';
+    else{const lm=$('#lgm').value.trim();if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(lm)){b.disabled=false;e.textContent='Enter your email. Tickets and receipts are sent there';$('#lgm').focus();return}
+      b.textContent='Checking…';const j=await api('otp_verify',{phone,code:$('#lgc').value.trim(),name:$('#lgn').value.trim(),email:lm,wa_optin:$('#lgw').checked});b.disabled=false;b.textContent='Log in';
       e.style.color='';if(!j.ok){e.textContent=j.error;return}
       SES={token:j.token,phone:j.phone,name:j.name};store.set('crave-session',SES);
       let n='#me';try{n=sessionStorage.getItem('crave-next')||'#me';sessionStorage.removeItem('crave-next')}catch(x){}
