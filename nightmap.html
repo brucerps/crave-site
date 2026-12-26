@@ -490,7 +490,7 @@ prog(.9);
 /* ---------- live availability ---------- */
 const today=()=>{const d=new Date(Date.now()+5.5*3600e3);return d.toISOString().slice(0,10)};
 const SLOTS=['7 PM','8 PM','9 PM','10 PM','11 PM','12 AM','1 AM'];
-const st={date:today(),slot:'9 PM',sel:null,taken:new Set(),live:false,ph:0};
+const st={date:today(),slot:'9 PM',sel:null,taken:new Set(),live:false,ph:0,known:null};
 const slotStart=(d,s)=>{const [y,m,dd]=d.split('-').map(Number);const [h,ap]=s.split(' ');let hr=+h%12+(ap==='PM'?12:0);const t=new Date(y,m-1,dd,hr);if(ap==='AM')t.setDate(t.getDate()+1);return t};
 {const q=new URLSearchParams(location.search);if(/^\d{4}-\d{2}-\d{2}$/.test(q.get('d')||'')&&q.get('d')>=st.date)st.date=q.get('d');if(SLOTS.includes(q.get('s')))st.slot=q.get('s')}
 const dt=$('#dt');dt.value=st.date;dt.min=st.date;
@@ -499,7 +499,7 @@ const drawSlots=()=>{const past=s=>slotStart(st.date,s)<new Date();if(past(st.sl
 $('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;st.slot=b.dataset.s;drawSlots();load()});
 dt.addEventListener('change',()=>{if(dt.value){st.date=dt.value;drawSlots();load()}});
 async function load(){try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'tables',date:st.date,slot:st.slot})});const j=await r.json();
-  if(j.ok){st.taken=new Set(j.tables.filter(x=>x.taken).map(x=>x.no));st.ph=j.per_head||0;st.live=true}}catch(e){st.live=false}
+  if(j.ok){st.taken=new Set(j.tables.filter(x=>x.taken).map(x=>x.no));st.ph=j.per_head||0;st.known=new Set(j.tables.map(x=>x.no));st.live=true}}catch(e){st.live=false}
   paint();if(st.sel)showCard(st.sel)}
 function paint(){$('#slots').style.display=st.ph?'none':'';for(const [no,t] of Object.entries(TABLES)){const taken=st.taken.has(no);t.ring.material.color.set(taken?0x3a3a40:0xffc46a);t.taken=taken;
   const pin=pins[no];pin.classList.toggle('taken',taken)}}
@@ -534,6 +534,8 @@ let view='in';const drawViews=()=>document.querySelectorAll('#views .chip').forE
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;drawViews();if(st.sel){st.sel=null;$('#card').classList.remove('on');Object.values(pins).forEach(p=>p.classList.remove('sel'))}
   const V=view==='site'?SITE:HOME;controls.autoRotate=false;fly={t0:performance.now(),dur:1600,fp:camera.position.clone(),ft:controls.target.clone(),tp:V.pos.clone(),tt:V.tgt.clone()}});
 $('#cgo').addEventListener('click',()=>{if($('#cgo').dataset.k==='o'){location.href='/#passes';return}const no=st.sel;if(!no||!TABLES[no]||TABLES[no].taken)return;
+  if(!st.known||!st.known.has(no)){const t=TABLES[no];const msg=`Hi Crave! I'd like to book ${(NAME[t.area]||'Table ')+no} (Inside VIP, up to ${t.seats} guests) for ${fmtD(st.date)}.`;
+    location.href='https://wa.me/919885868129?text='+encodeURIComponent(msg);return}
   try{sessionStorage.setItem('crave-book',JSON.stringify({date:st.date,slot:st.slot,table:no,guests:TABLES[no].seats}))}catch(e){}
   location.href='/#book'});
 // pick in 3D
