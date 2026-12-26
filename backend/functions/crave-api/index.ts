@@ -379,7 +379,8 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     const { data: mine } = await db.from("crave_orders").select("event_date").eq("phone", phone).eq("kind", "booking").eq("status", "confirmed").gte("event_date", today());
     if ((mine ?? []).filter((r: any) => r.event_date === date).length >= 2) return fail("You already have 2 tables booked that night. Call 96769 66574 for bigger groups");
     if ((mine ?? []).length >= 4) return fail("You have 4 upcoming bookings already. Cancel one in My Crave first");
-    if (b.email && !emailOk(b.email)) return fail("Enter a valid email, or leave it empty");
+    const em = emailOk(b.email); if (!em) return fail("Enter your email. Your ticket and receipt are sent there too");
+    await ensureCustomer(phone, name); await db.from("crave_customers").update({ email: em }).eq("phone", phone);
     const gate = ph ? await payGate("book", b, phone, ph * guests, `Table ${t.no} · ${guests} × NYE Inside VIP ₹${ph} (${fmt(date)})`) : null; if (gate) return gate;
     await ensureCustomer(phone, name);
     if (b.email) { const e = emailOk(b.email); if (e) await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
@@ -399,6 +400,8 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     const left = e.capacity - (sold ?? []).reduce((a: number, r: any) => a + r.qty, 0);
     if (qty > left) return fail(left ? `Only ${left} left` : "Sold out");
     const name = clean(b.name, 40); if (!name) return fail("Enter your name");
+    const em = emailOk(b.email); if (!em) return fail("Enter your email. Your tickets and receipt are sent there too");
+    await ensureCustomer(phone, name); await db.from("crave_customers").update({ email: em }).eq("phone", phone);
     const gate = await payGate("tickets", b, phone, e.price * qty, `${qty} × ${e.title} (${fmt(e.event_date)})`); if (gate) return gate;
     await ensureCustomer(phone, name);
     if (b.email) { const e = emailOk(b.email); if (!e) return fail("Enter a valid email, or leave it empty"); await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
