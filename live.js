@@ -117,6 +117,7 @@ function mountBook(){showMode();
     if(!name){e.textContent='Enter a name for the booking';return}
     if(!SES){try{sessionStorage.setItem('crave-book',JSON.stringify({date:st.date,slot:st.slot,table:st.table,guests}))}catch(x){};need('#book');return}
     const b=$('#bkb');b.disabled=true;b.textContent=st.ph?'Opening payment…':'Booking…';
+    if(st.date==='2026-12-31'){const c=await cfg();if(!c||!c.payments){const t=st.tables&&st.tables.find(x=>x.no===st.table);const msg=`Hi Crave! I'd like to book table ${st.table}${t?' ('+t.area+')':''} for New Year's Eve, ${guests} guest${guests>1?'s':''}. Name: ${name}.`;b.disabled=false;sum();location.href='https://wa.me/919885868129?text='+encodeURIComponent(msg);return}}
     const j=await payApi('book',{date:st.date,slot:st.slot,guests,table_no:st.table,name,email:$('#bke2').value.trim()});b.disabled=false;sum();
     if(!j.ok){e.textContent=/Could not book/.test(j.error||'')?'That time has passed or the table just went. Pick another time or table.':j.error;if(j.error&&/Please log in/.test(j.error))need('#book');else load();return}
     $('#bkr').innerHTML=`<h3>You're booked</h3><p class="sm">Hi ${esc(name)}, welcome to Crave. Table <b style="color:#ecd39b">${esc(j.order.table_no)}</b> is yours.</p>${ticket(j.order,`${fmtDate(j.order.event_date)} · ${j.order.slot} · ${guests} guests`)}<p class="sm" style="margin-top:12px;color:#cfe8d9">${waNote(j.whatsapp)}</p><a class="btn-o" href="#me" style="margin-top:12px">See it in My Crave</a>`;
