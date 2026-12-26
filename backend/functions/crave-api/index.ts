@@ -760,6 +760,22 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (bcId) { const { data: cur } = await db.from("crave_broadcasts").select("sent,failed").eq("id", bcId).single(); await db.from("crave_broadcasts").update({ sent: (cur?.sent ?? 0) + sent, failed: (cur?.failed ?? 0) + failed }).eq("id", bcId); }
     return out({ ok: true, sent, failed, skipped, chat, errors, broadcast_id: bcId });
   },
+  async wa_profile_photo(b, s) {
+    if (s.role !== "owner") return fail("Only the owner can change the WhatsApp picture", 403);
+    if (!WA_ON()) return fail("WhatsApp is not connected yet");
+    const url = String(b.url ?? "https://thecraverestobar.in/media/crave-wa-dp.jpg");
+    if (!/^https:\/\/thecraverestobar\.in\/media\/[a-z0-9-]+\.jpg$/.test(url)) return fail("Use a picture from the Crave website");
+    const img = await fetch(url); if (!img.ok) return fail("Could not load the picture");
+    const bytes = new Uint8Array(await img.arrayBuffer());
+    const tok = Deno.env.get("WA_TOKEN")!, app = Deno.env.get("WA_APP_ID") ?? "1160040487023409", G = "https://graph.facebook.com/v21.0";
+    const s1 = await (await fetch(`${G}/${app}/uploads?file_name=crave-dp.jpg&file_length=${bytes.length}&file_type=image/jpeg`, { method: "POST", headers: { Authorization: `Bearer ${tok}` } })).json();
+    if (!s1?.id) return fail("Upload start failed: " + String(s1?.error?.message ?? "unknown").slice(0, 160));
+    const s2 = await (await fetch(`${G}/${s1.id}`, { method: "POST", headers: { Authorization: `OAuth ${tok}`, file_offset: "0" }, body: bytes })).json();
+    if (!s2?.h) return fail("Upload failed: " + String(s2?.error?.message ?? "unknown").slice(0, 160));
+    const s3 = await (await fetch(`${G}/${Deno.env.get("WA_PHONE_ID")}/whatsapp_business_profile`, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", profile_picture_handle: s2.h }) })).json();
+    if (!s3?.success) return fail("Setting the picture failed: " + String(s3?.error?.message ?? "unknown").slice(0, 160));
+    return out({ ok: true });
+  },
   async inbox_list(_b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
     const { data } = await db.from("crave_wa_inbox").select("phone,name,last_text,last_in_at,last_at,unread").order("last_at", { ascending: false, nullsFirst: false }).limit(200);
