@@ -107,7 +107,7 @@ const envRT=pmrem.fromScene(new RoomEnvironment(),0.04);scene.environment=envRT.
 
 const camera=new THREE.PerspectiveCamera(MOBILE?50:34,innerWidth/innerHeight,0.1,320);
 const HOME={pos:new THREE.Vector3(MOBILE?-4:-22,MOBILE?38:24,MOBILE?36:30),tgt:new THREE.Vector3(MOBILE?0:.5,0,MOBILE?2:1)};
-const SITE={pos:new THREE.Vector3(-30,60,74),tgt:new THREE.Vector3(3,0,20)};
+const SITE={pos:new THREE.Vector3(-44,64,46),tgt:new THREE.Vector3(-2,0,17)};
 camera.position.set(-34,40,46);
 const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.dampingFactor=.06;controls.target.copy(HOME.tgt);
@@ -195,7 +195,7 @@ const fore=add(new THREE.PlaneGeometry(W,GAP),new THREE.MeshStandardMaterial({co
 const OZ=D/2+GAP+OUT/2;
 const lawnTex=cnv(512,512,(g,w,h)=>{g.fillStyle='#1d3320';g.fillRect(0,0,w,h);noise(g,w,h,22)});lawnTex.wrapS=lawnTex.wrapT=THREE.RepeatWrapping;lawnTex.repeat.set(6,4);
 const lawn=add(new THREE.PlaneGeometry(W,OUT),new THREE.MeshStandardMaterial({map:lawnTex,roughness:1}),0,.01,OZ,scene,{cast:false});lawn.rotation.x=-Math.PI/2;
-add(new THREE.BoxGeometry(W+.4,.5,.3),M.matte,0,.25,OZ+OUT/2,scene);add(new THREE.BoxGeometry(.3,.5,OUT),M.matte,-W/2,.25,OZ,scene);
+add(new THREE.BoxGeometry(W+.4,.5,.3),M.matte,0,.25,OZ+OUT/2,scene);add(new THREE.BoxGeometry(.3,.5,OUT),M.matte,W/2,.25,OZ,scene);
 // outdoor entry gate (forecourt side, as in the sketch)
 add(new THREE.BoxGeometry(W/2-3.2,.5,.3),M.matte,-(W/2+3.2)/2-0,.25,D/2+GAP,scene);add(new THREE.BoxGeometry(W/2-3.2,.5,.3),M.matte,(W/2+3.2)/2,.25,D/2+GAP,scene);
 [-3.2,3.2].forEach(x=>{add(new THREE.CylinderGeometry(.12,.12,2.6,16),M.brass,x,1.3,D/2+GAP,scene);add(new THREE.SphereGeometry(.16,16,12),M.glowWarm,x,2.7,D/2+GAP,scene,{cast:false})});
@@ -215,15 +215,45 @@ outdoorSpots.forEach(([x,z])=>{const gx=x,gz=OZ+z;add(new THREE.CylinderGeometry
 add(new RoundedBoxGeometry(5,1.1,1.1,3,.05),M.wood,-5,.55,OZ+OUT/2-1.4);add(new THREE.BoxGeometry(5,.03,.03),M.glowGold,-5,.06,OZ+OUT/2-.83,scene,{cast:false});
 // side road (right) + beach road (far end)
 const roadM=new THREE.MeshStandardMaterial({color:0x0f0f12,roughness:.95});const dashM=new THREE.MeshBasicMaterial({color:0x6a6a6a});
-const RX=W/2+1.2+ROADW/2,RL=D+GAP+OUT+ROADW*2+6,RZ=(-D/2+ (D/2+GAP+OUT+ROADW))/2;
+const RX=-(W/2+1.2+ROADW/2),RL=D+GAP+OUT+ROADW*2+6,RZ=(-D/2+ (D/2+GAP+OUT+ROADW))/2;
 add(new THREE.PlaneGeometry(ROADW,RL),roadM,RX,.003,RZ,scene,{cast:false}).rotation.x=-Math.PI/2;
 for(let z=-D/2;z<D/2+GAP+OUT;z+=3)add(new THREE.PlaneGeometry(.12,1.4),dashM,RX,.008,z,scene,{cast:false}).rotation.x=-Math.PI/2;
 const BZ=D/2+GAP+OUT+1.2+ROADW/2;
-add(new THREE.PlaneGeometry(W+ROADW*2+30,ROADW),roadM,4,.004,BZ,scene,{cast:false}).rotation.x=-Math.PI/2;
-for(let x=-W/2-12;x<W/2+20;x+=3)add(new THREE.PlaneGeometry(1.4,.12),dashM,x,.009,BZ,scene,{cast:false}).rotation.x=-Math.PI/2;
+add(new THREE.PlaneGeometry(W+ROADW*2+30,ROADW),roadM,-4,.004,BZ,scene,{cast:false}).rotation.x=-Math.PI/2;
+for(let x=-W/2-20;x<W/2+12;x+=3)add(new THREE.PlaneGeometry(1.4,.12),dashM,x,.009,BZ,scene,{cast:false}).rotation.x=-Math.PI/2;
 // main entry from the side road into the forecourt
-add(new THREE.PlaneGeometry(1.2+.2,GAP-1),new THREE.MeshStandardMaterial({color:0x5a0a12,roughness:.95}),W/2+.6,.012,D/2+GAP/2,scene,{cast:false}).rotation.x=-Math.PI/2;
-[D/2+.6,D/2+GAP-.6].forEach(z=>{add(new THREE.CylinderGeometry(.14,.14,3,16),M.brass,W/2+.6,1.5,z,scene);add(new THREE.SphereGeometry(.18,16,12),M.glowRed,W/2+.6,3.1,z,scene,{cast:false})});
+add(new THREE.PlaneGeometry(1.2+.2,GAP-1),new THREE.MeshStandardMaterial({color:0x5a0a12,roughness:.95}),-W/2-.6,.012,D/2+GAP/2,scene,{cast:false}).rotation.x=-Math.PI/2;
+// ---- signage: lit sign board made in code (The Crave · Restobar) ----
+const signTex=(w,h,big)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  const draw=()=>{g.clearRect(0,0,w,h);const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#141210');gr.addColorStop(1,'#060606');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.strokeStyle='#d9a45a';g.lineWidth=h*.025;g.strokeRect(h*.05,h*.05,w-h*.1,h-h*.1);g.lineWidth=h*.008;g.strokeRect(h*.085,h*.085,w-h*.17,h-h*.17);
+    g.textAlign='center';g.textBaseline='alphabetic';const cx=w/2;g.shadowColor='#ffd8a8';g.shadowBlur=h*.04;
+    const fy=big?.56:.66,fs=big?.42:.5;g.font=`500 ${h*fs}px "Playfair Display",Georgia,serif`;
+    const parts=[['Cra','#fff3e2'],['v','#ff2a44'],['e','#fff3e2']];const tw=parts.reduce((a,[t])=>a+g.measureText(t).width,0);let x=cx-tw/2;g.textAlign='left';
+    parts.forEach(([t,col])=>{g.fillStyle=col;g.shadowColor=col==='#ff2a44'?'#ff2a44':'#ffd8a8';g.fillText(t,x,h*fy);x+=g.measureText(t).width});
+    g.textAlign='center';g.fillStyle='#fff3e2';g.shadowColor='#ffd8a8';g.font=`500 ${h*fs*.3}px "Playfair Display",Georgia,serif`;g.fillText('The',cx-tw*.18,h*(fy-fs*.72));
+    g.font=`600 ${h*(big?.075:.1)}px Montserrat,sans-serif`;g.fillStyle='#f3d58a';const sp=(t)=>t.split('').join(String.fromCharCode(8202,8202));g.fillText(sp('R E S T O B A R'),cx,h*(fy+(big?.12:.17)));
+    if(big){g.font=`500 ${h*.055}px Montserrat,sans-serif`;g.fillStyle='rgba(255,243,226,.8)';g.shadowBlur=0;g.fillText('OPP. RADISSON BLU  ·  SAGAR NAGAR  ·  6 PM ONWARDS',cx,h*.86)}
+    t.needsUpdate=true};
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;document.fonts.load('500 100px "Playfair Display"').then(()=>document.fonts.load('600 40px Montserrat')).then(draw,draw);draw();
+  return new THREE.MeshBasicMaterial({map:t,color:new THREE.Color(1.5,1.45,1.4),toneMapped:false})};
+const twoSided=(mat,w,h,parent,x,y,z,ry)=>{[0,Math.PI].forEach(r=>{const m=add(new THREE.PlaneGeometry(w,h),mat,x,y,z,parent,{cast:false,recv:false});m.rotation.y=ry+r;m.position.x+=Math.sin(ry+r)*.28;m.position.z+=Math.cos(ry+r)*.28})};
+// main entry gate: two posts + lit sign board on top, facing the road
+const MEX=-W/2-.6,MEZ=D/2+GAP/2;
+[D/2+.5,D/2+GAP-.5].forEach(z=>{add(new THREE.BoxGeometry(.4,4.6,.4),M.black,MEX,2.3,z,scene);add(new THREE.BoxGeometry(.42,.03,.42),M.glowGold,MEX,4.6,z,scene,{cast:false})});
+add(new THREE.BoxGeometry(.5,1.9,GAP+.3),M.black,MEX,5.35,MEZ,scene);
+twoSided(signTex(2048,640,false),GAP-.3,1.62,scene,MEX,5.35,MEZ,-Math.PI/2);
+add(new THREE.BoxGeometry(.54,.03,GAP+.32),M.glowGold,MEX,4.38,MEZ,scene,{cast:false});
+const gateL=new THREE.PointLight(0xffc488,14,9,1.6);gateL.position.set(MEX-2,4.6,MEZ);scene.add(gateL);
+// big roadside pylon sign at the road corner (beach road x side road)
+const PY=new THREE.Group();PY.position.set(-W/2-1.6,0,D/2+GAP+OUT+.4);PY.rotation.y=-Math.PI/4-.15;scene.add(PY);
+add(new THREE.BoxGeometry(1.1,.5,1.1),M.matte,0,.25,0,PY);
+[-.9,.9].forEach(x=>add(new THREE.BoxGeometry(.32,9,.32),M.black,x,4.7,0,PY));
+add(new RoundedBoxGeometry(7.6,3.9,.5,3,.08),M.black,0,10.2,0,PY);
+twoSided(signTex(2048,1024,true),7.2,3.6,PY,0,10.2,0,0);
+add(new THREE.BoxGeometry(7.62,.04,.52),M.glowEdge,0,12.16,0,PY,{cast:false});add(new THREE.BoxGeometry(7.62,.04,.52),M.glowEdge,0,8.24,0,PY,{cast:false});
+for(let i=0;i<14;i++)add(new THREE.SphereGeometry(.05,10,8),M.glowEdge,-3.6+i*7.2/13,12.4,0,PY,{cast:false});
+const pyL=new THREE.PointLight(0xffc488,12,14,1.6);pyL.position.set(0,9,3);PY.add(pyL);
 
 /* ---------- lights ---------- */
 scene.add(new THREE.HemisphereLight(0x5a4a40,0x050506,.35));
@@ -412,8 +442,8 @@ for(const [no,t] of Object.entries(TABLES)){
 }
 // place labels (not bookable)
 const PLACES=[['DJ',new THREE.Vector3(-7.4,3.4,-D/2+2)],['Bar',new THREE.Vector3(1,3,-D/2+2.4)],['Dance floor',new THREE.Vector3(-.6,1.2,-D/2+7.6)],['Washroom',new THREE.Vector3(W/2-2.6,3.8,-D/2+3.2)],
-  ['Indoor entry',new THREE.Vector3(DOORX,3.9,D/2+.4)],['Main entry',new THREE.Vector3(W/2+.6,3.8,D/2+GAP/2)],['Outdoor entry',new THREE.Vector3(0,3.2,D/2+GAP)],
-  ['Road',new THREE.Vector3(W/2+1.2+ROADW/2,.6,4)],['Sagar Nagar Beach Road',new THREE.Vector3(0,.6,D/2+GAP+OUT+1.2+ROADW/2)]];
+  ['Indoor entry',new THREE.Vector3(DOORX,3.9,D/2+.4)],['Main entry',new THREE.Vector3(-W/2-.6,7,D/2+GAP/2)],['Outdoor entry',new THREE.Vector3(0,3.2,D/2+GAP)],
+  ['Road',new THREE.Vector3(-(W/2+1.2+ROADW/2),.6,4)],['Sagar Nagar Beach Road',new THREE.Vector3(0,.6,D/2+GAP+OUT+1.2+ROADW/2)]];
 const OUTDOOR={top:new THREE.Vector3(0,4.8,D/2+GAP+OUT/2)};
 // way-in arrows: from the main entry on the road, along the forecourt, to the indoor and outdoor entries
 const wayMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,uniforms:{t:{value:0}},
@@ -422,8 +452,8 @@ const wayMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMap
 const wayPath=(pts)=>{const c=new THREE.CatmullRomCurve3(pts.map(([x,z])=>new THREE.Vector3(x,.06,z)),false,'catmullrom',.1);const n=120,w=.75;const pos=[],uv=[],idx=[];
   for(let i=0;i<=n;i++){const k=i/n,p=c.getPoint(k),tg=c.getTangent(k);const nx=-tg.z,nz=tg.x;pos.push(p.x+nx*w,.06,p.z+nz*w,p.x-nx*w,.06,p.z-nz*w);uv.push(k*c.getLength()/1.4,0,k*c.getLength()/1.4,1);if(i<n){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);const m=new THREE.Mesh(g,wayMat);m.renderOrder=3;scene.add(m)};
-wayPath([[W/2+3,D/2+GAP/2],[W/2-1,D/2+GAP/2],[4,D/2+GAP/2],[DOORX+.6,D/2+GAP/2-.4],[DOORX,D/2+1.2],[DOORX,D/2-1.2]]);
-wayPath([[4,D/2+GAP/2],[1.2,D/2+GAP/2+.6],[0,D/2+GAP-.6],[0,D/2+GAP+2.2]]);
+wayPath([[-W/2-3,D/2+GAP/2],[-W/2+1,D/2+GAP/2],[-5,D/2+GAP/2],[DOORX-.6,D/2+GAP/2-.4],[DOORX,D/2+1.2],[DOORX,D/2-1.2]]);
+wayPath([[-5,D/2+GAP/2],[-1.6,D/2+GAP/2+.6],[0,D/2+GAP-.6],[0,D/2+GAP+2.2]]);
 // zone tags on the floor
 const zoneTag=(txt,sub,x,z,col)=>{const c=document.createElement('canvas');c.width=1024;c.height=256;const g=c.getContext('2d');g.textAlign='center';g.fillStyle=col;g.font='600 92px Montserrat,sans-serif';g.fillText(txt,512,120);g.globalAlpha=.75;g.font='500 54px Montserrat,sans-serif';g.fillText(sub,512,205);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);m.renderOrder=2;scene.add(m)};
