@@ -379,9 +379,10 @@ go.disabled=true;stop=false;let image_url=svT==='img'&&!(video||photo)?svU:'',vi
     let sent=0,failed=0,skipped=0,chats=0,bcId=0,errs=[];
     $('#bcr').innerHTML=`<div class="box" style="margin-top:14px"><p id="bcprog">Starting…</p><div class="pbar"><i id="bcbar" style="width:0%"></i></div><button class="btn o" id="bcstop" style="width:auto;margin-top:10px">Stop</button></div>`;
     $('#bcstop').onclick=()=>{stop=true};
-    for(let i=0;i<list.length&&!stop;i+=40){const j=await api('broadcast_send',{template:tpl,text,image_url,video_url,list:list.slice(i,i+40),label,broadcast_id:bcId});
-      if(!j.ok){er.textContent=j.error;break}bcId=j.broadcast_id||bcId;chats+=j.chat||0;sent+=j.sent;failed+=j.failed;skipped+=j.skipped;errs.push(...(j.errors||[]));
-      const done=Math.min(i+40,list.length);$('#bcprog').textContent=`Sending… ${done} of ${list.length}`;$('#bcbar').style.width=(done/list.length*100)+'%'}
+    const B=10;for(let i=0;i<list.length&&!stop;i+=B){let j=await api('broadcast_send',{template:tpl,text,image_url,video_url,list:list.slice(i,i+B),label,broadcast_id:bcId});
+      if(!j.ok&&/connection/i.test(j.error||'')){await new Promise(r=>setTimeout(r,4000));j=await api('broadcast_send',{template:tpl,text,image_url,video_url,list:list.slice(i,i+B),label,broadcast_id:bcId})}
+      if(!j.ok){er.textContent=j.error+` (stopped after ${i} of ${list.length})`;break}bcId=j.broadcast_id||bcId;chats+=j.chat||0;sent+=j.sent;failed+=j.failed;skipped+=j.skipped;errs.push(...(j.errors||[]));
+      const done=Math.min(i+B,list.length);$('#bcprog').textContent=`Sending… ${done} of ${list.length}`;$('#bcbar').style.width=(done/list.length*100)+'%'}
     go.disabled=false;go.textContent='Send broadcast';
     $('#bcr').innerHTML=card(failed===0&&sent>0,`${stop?'Stopped. ':''}✓ Sent to ${sent}`,[['Failed',String(failed)],['Skipped (STOP / invalid)',String(skipped)],['As chat reply (open chat)',String(chats)]],errs.length?'First errors: '+errs.slice(0,3).join(' | '):'');
     if(bcId){let n=0;const tick=async()=>{await report(bcId);if(++n<24)setTimeout(tick,5000)};tick()}};
