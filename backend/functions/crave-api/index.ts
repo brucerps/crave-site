@@ -192,9 +192,10 @@ async function confirmOrder(o: any) {
   // OLD crave_table_booked: Hi {{1}}, welcome to Crave! Your table is booked for {{2}} at {{3}}. Table no: {{4}} ({{5}} guests). Booking code: {{6}}. Show this QR at the entrance.
   // crave_ticket_confirmed (Utility, image header): ... Ticket ID: {{5}} ...
   // OLD crave_ticket_confirmed: Hi {{1}}, your {{2}} for {{3}} on {{4}} are confirmed. Ticket code: {{5}}. Show this QR at the entrance. See you on the dance floor!
+  const to = phoneOf(o.details?.wa_to) ?? o.phone;
   const res = o.kind === "booking"
-    ? await wa(o.phone, "crave_table_booked", [qrHeader(o), body(o.name, fmt(o.event_date), o.slot, o.table_no, String(o.qty), o.id)])
-    : await wa(o.phone, "crave_ticket_confirmed", [qrHeader(o), body(o.name, `${o.qty} ${o.qty > 1 ? "passes" : "pass"}`, o.event, fmt(o.event_date), o.id)]);
+    ? await wa(to, "crave_table_booked", [qrHeader(o), body(o.name, fmt(o.event_date), o.slot, o.table_no, String(o.qty), o.id)])
+    : await wa(to, "crave_ticket_confirmed", [qrHeader(o), body(o.name, `${o.qty} ${o.qty > 1 ? "passes" : "pass"}`, o.event, fmt(o.event_date), o.id)]);
   await db.from("crave_orders").update({ wa_status: res.status, wa_response: res.response }).eq("id", o.id);
   await emailOrder(o).catch(() => null);
   return res.status;
@@ -306,13 +307,18 @@ const pub: Record<string, (b: any, req: Request) => Promise<Response>> = {
     if (await cnt("ip", ip, 1440) >= 40) return fail("Too many OTP requests from this network today", 429);
     const { count: hour } = await db.from("crave_otps").select("id", { count: "exact", head: true }).gte("created_at", new Date(now - 3600e3).toISOString());
     if ((hour ?? 0) >= 400) { await alert("otp_abuse", "Site-wide OTP limit hit (400 in an hour). Logins paused for a few minutes; possible bot attack"); return fail("Logins are busy right now. Please try again in a few minutes", 429); }
-    if (!OTP_WA() && LIVE()) return fail("Login is being switched on. Please try again shortly", 503);
+    // The OTP goes by email. If this number already has an email on file, it always goes there, so nobody can take over someone else's account by typing their number.
+    const onFile = await customerEmail(phone);
+    const sendTo = onFile ?? emailOk(b.email);
+    if (!sendTo) return fail("Enter your email. Your login code is sent there");
+    if (!EMAIL_ON() && LIVE()) return fail("Login is being switched on. Please try again shortly", 503);
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     await db.from("crave_otps").insert({ phone, ip, code_hash: await sha("otp:" + phone + ":" + code), expires_at: new Date(now + 10 * 60e3).toISOString() });
     // crave_login_otp (Authentication category, copy-code button): {{1}} is your Crave login code.
-    const r = OTP_WA() ? await wa(phone, "crave_login_otp", [body(code), { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] }]) : { status: "skipped", response: null };
-    if (OTP_WA() && r.status !== "sent") return fail("Could not send the OTP on WhatsApp. Check the number has WhatsApp, or call 96769 66574", 502);
-    return out({ ok: true, sent: r.status === "sent", ...(!OTP_WA() && !LIVE() ? { test_otp: code } : {}) });
+    const st = EMAIL_ON() ? await sendEmail(sendTo, `${code} is your Crave login code`, "Your login code", ["Use this code to log in to The Crave Restobar. It works for 10 minutes.", `Code: ${code}`, "If you didn't ask for this, you can ignore this email."]) : "not_configured";
+    if (EMAIL_ON() && st !== "sent") return fail("Could not send the code to your email. Check the address, or call 96769 66574", 502);
+    const masked = sendTo.replace(/^(.)(.*)(.@.*)$/, (_m, a, mid, z) => a + "*".repeat(Math.min(6, mid.length)) + z);
+    return out({ ok: true, sent: st === "sent", email: masked, on_file: !!onFile, ...(!EMAIL_ON() && !LIVE() ? { test_otp: code } : {}) });
   },
   async otp_verify(b) {
     const phone = phoneOf(b.phone); if (!phone) return fail("Enter a valid mobile number");
@@ -441,7 +447,7 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     if (b.email) { const e = emailOk(b.email); if (e) await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
     const o = { id: "TB-" + rand(6), secret: rand(8), kind: "booking", name, phone, event: ph ? `NYE Inside VIP · ${t.area}` : `${t.area} table`, event_date: date, slot: b.slot,
       qty: guests, total: ph * guests, table_no: t.no, paid: !!ph, status: "confirmed",
-      details: { min_spend: t.min_spend, area: t.area, ...(ph ? { per_head: ph, payment: TRUSTED.has(b) ? b._payment_id : "test_mode" } : {}) } };
+      details: { min_spend: t.min_spend, area: t.area, ...(phoneOf(b.wa_phone) && phoneOf(b.wa_phone) !== phone ? { wa_to: phoneOf(b.wa_phone) } : {}), ...(ph ? { per_head: ph, payment: TRUSTED.has(b) ? b._payment_id : "test_mode" } : {}) } };
     const { error } = await db.from("crave_orders").insert(o);
     if (error) return fail(error.code === "23505" ? `Table ${t.no} was just booked for ${b.slot}. Pick another` : "Could not book. Try again", error.code === "23505" ? 409 : 500);
     const whatsapp = await confirmOrder(o);
@@ -461,7 +467,7 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
     await ensureCustomer(phone, name);
     if (b.email) { const e = emailOk(b.email); if (!e) return fail("Enter a valid email, or leave it empty"); await db.from("crave_customers").update({ email: e }).eq("phone", phone); }
     const o = { id: "PS-" + rand(6), secret: rand(8), kind: "pass", name, phone, event: e.title, event_date: e.event_date, slot: e.starts,
-      qty, total: e.price * qty, paid: true, status: "confirmed", details: { event_id: e.id, unit_price: e.price, payment: e.price ? (TRUSTED.has(b) ? b._payment_id : "test_mode") : "free" } };
+      qty, total: e.price * qty, paid: true, status: "confirmed", details: { event_id: e.id, unit_price: e.price, ...(phoneOf(b.wa_phone) && phoneOf(b.wa_phone) !== phone ? { wa_to: phoneOf(b.wa_phone) } : {}), payment: e.price ? (TRUSTED.has(b) ? b._payment_id : "test_mode") : "free" } };
     const { error } = await db.from("crave_orders").insert(o);
     if (error) { const m = String(error.message ?? ""); if (m.includes("SOLD_OUT")) { const n = parseInt(m.replace(/\D+/g, " ").trim()) || 0; return fail(n ? `Only ${n} left` : "Sold out", 409); } return fail("Could not issue tickets. Try again", 500); }
     const whatsapp = await confirmOrder(o);
