@@ -293,6 +293,7 @@ door(){const go=async p=>{$('#dr').innerHTML='<p class="sm">Checking…</p>';con
     else if(j.ok&&j.type==='offer')html=card(true,'✓ '+j.title,[['Offer',j.detail],['Terms',j.terms||'—']]);
     else if(j.ok&&j.type==='member')html=card(true,'✓ '+j.title,[['Guest',j.name||'—'],['Valid till',fmtDate(j.until)],['Cover charge',j.cover_free?'Waived':'Applies']]);
     else{const rows=o?[['Guest',o.name],[o.kind==='booking'?'Table':'Event',o.kind==='booking'?o.table_no+' · '+o.slot:o.event],[o.kind==='booking'?'Guests':'Entries',String(o.qty)],['Date',fmtDate(o.event_date)],['Code',o.id]]:null;
+      if(rows&&j.guest){rows[2]=['Admits','1 person · guest '+j.guest+' of '+o.qty];rows[4]=['Group',o.id]}
       if(rows&&j.member)rows.push(['Member',j.member.tier+(j.member.cover_free?' · no cover':'')]);
       html=j.ok?card(true,'✓ Welcome in',rows,j.warn):card(false,'✕ '+(j.error||'Not valid'),rows)}
     if(!j.ok&&j.type!=='entry'&&!o)html=card(false,'✕ '+(j.error||'Not valid'));
