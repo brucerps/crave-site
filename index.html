@@ -137,7 +137,7 @@ html.cc input,html.cc textarea{cursor:text}
 <div class="wm"><div class="cr"><span class="C" style="--t:.9s">C</span><span class="rr" style="--t:1.05s">r<b class="the">The</b></span><span style="--t:1.2s">a</span><span class="vg" style="--t:1.35s"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="vbowl"><path d="M30 9 C31 24 30 34 31 40 C33 54 41 62 48 63 V88 H52 V63 C60 62 69 54 71 40 C72 32 74 22 77 9 Z"/></clipPath></defs><path fill-rule="evenodd" fill="currentColor" d="M2 3 H40 V9 H31 C32 30 35 50 48 60 V87 H52 V60 C65 50 74 30 77 9 H66 V3 H98 V9 H90 L54 99 H46 L10 9 H2 Z"/><g clip-path="url(#vbowl)"><path d="M20 37 Q32 31 44 36 T80 33 V66 H20 Z" fill="#d32032"/></g></svg></span><span style="--t:1.5s">e</span></div><span class="rb"><i>R</i><i>E</i><i>S</i><i>T</i><i>O</i><i>B</i><i>A</i><i>R</i></span><div class="glint"></div></div>
 <p class="tag">Good food. Great drinks. Endless vibes.</p></div>
 <div class="topfade" id="topfade"></div><a class="brand" id="brand" href="#home" aria-label="The Crave Restobar, back to top"></a>
-<a class="hdr-book" href="#book">Book a table</a>
+<a class="hdr-book" href="#passes">NYE 31 Dec · Get passes</a>
 <button class="burger" id="burger" aria-label="Open menu"><i></i></button>
 <div class="veil" id="veil"></div>
 <nav class="menu" id="menu" aria-label="Site">
@@ -465,7 +465,7 @@ const intro=$('#intro');
   /* the pour: red wine, the sign forms, dive through the glass in the v */
   const small=matchMedia('(max-width:700px)').matches;
   const wine=$('#ivWine'),wm=intro.querySelector('.wm');
-  wine.src='https://assets.mixkit.co/videos/22733/22733-'+(small?'360':'720')+'.mp4';
+  /* opening animation removed for speed: the wine video is no longer loaded */
   wine.addEventListener('error',()=>{wine.removeAttribute('src')},{once:true});
   let A=[];const an=(el,kf,o)=>{const a=el.animate(kf,Object.assign({fill:'both',easing:'cubic-bezier(.4,0,.2,1)'},o));A.push(a);return a};
   const vplay=(v,t)=>{try{v.currentTime=t}catch(e){}const p=v.play();if(p&&p.catch)p.catch(()=>{})};
@@ -488,8 +488,7 @@ const intro=$('#intro');
       timer=setTimeout(()=>{if(id!==run)return;live=false;intro.classList.add('gone');A.forEach(a=>a.cancel());A=[];wine.pause()},fast?1500:3000);
     }
     };
-  intro.addEventListener('click',()=>finish(false));
-  play(false);
+  intro.style.display='none';intro.classList.add('gone');heroPlay();
   let last=location.hash||'#home';
   /* no opening on page changes: pages switch directly */
 })();

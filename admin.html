@@ -78,7 +78,7 @@ textarea{width:100%;color:var(--ink);background:#000;border:1px solid #3d342a;pa
 .top{gap:16px;background:linear-gradient(180deg,#000,#070605)}
 .top .wmk{font-size:20px}.top .ttl{font:400 26px/1 "Pinyon Script",cursive;color:#ffe3a1;margin-left:6px}
 .login{text-align:center}.login .wmk{font-size:54px;margin:0 auto 18px}
-#pane{animation:paneIn .55s cubic-bezier(.2,.7,.2,1)}
+#pane{}
 @keyframes paneIn{from{opacity:0;transform:translateY(10px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
 nav.tabs button{font:500 12px Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-radius:30px;transition:background .25s,color .25s,border-color .25s}
 nav.tabs button[aria-selected=true]{background:linear-gradient(180deg,#f3d58a,#d3a74a);border-color:#d3a74a}
@@ -163,11 +163,7 @@ const WMK=id=>`<span class="wmk" role="img" aria-label="The Crave Restobar"><spa
 })();
 /* opening animation, same as the website: 3 s on open, 1.5 s after login */
 const intro=document.getElementById('intro');let introT=0;
-function playIntro(fast){if(!intro)return;clearTimeout(introT);intro.classList.remove('go','gone','dive','quick');void intro.offsetWidth;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){intro.classList.add('quick');introT=setTimeout(()=>intro.classList.add('gone'),900);return}
-  const sp=fast?4:2;const f=document.fonts&&document.fonts.load?Promise.race([document.fonts.load("500 100px 'Playfair Display'"),new Promise(r=>setTimeout(r,1200))]):Promise.resolve();
-  f.then(()=>requestAnimationFrame(()=>{intro.classList.add('go');requestAnimationFrame(()=>intro.getAnimations({subtree:true}).forEach(a=>{try{a.playbackRate=sp}catch(e){}}))}));
-  introT=setTimeout(()=>intro.classList.add('dive'),fast?1500:3000)}
+function playIntro(){if(intro){intro.style.display='none';intro.classList.add('gone')}}
 intro&&intro.addEventListener('click',()=>{clearTimeout(introT);intro.classList.add('gone')});
 playIntro(false);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
