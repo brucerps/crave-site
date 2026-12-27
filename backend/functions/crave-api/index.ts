@@ -67,6 +67,20 @@ async function payGate(action: string, b: any, phone: string, amount: number, la
   const { data: c } = await db.from("crave_customers").select("name,email").eq("phone", phone).maybeSingle();
   return out({ ok: true, pay: { key: Deno.env.get("RAZORPAY_KEY_ID"), order_id: o.id, amount: total, fee, label, name: c?.name ?? "", email: c?.email ?? "", contact: "+91" + phone } });
 }
+// Asks Razorpay directly whether an order was paid, and completes it if so. Safe to run any number of times.
+async function reconcile(p: any): Promise<string> {
+  if (!PAY_ON() || p.status !== "created") return p.status;
+  const r = await fetch(`https://api.razorpay.com/v1/orders/${p.rzp_order_id}/payments`, { headers: { Authorization: rzpAuth() } }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : {};
+  const items = (j.items ?? []) as any[];
+  let pay = items.find((x) => x.status === "captured");
+  if (!pay) { const au = items.find((x) => x.status === "authorized" && Number(x.amount) === Number(p.total));
+    if (au) { const c = await fetch(`https://api.razorpay.com/v1/payments/${au.id}/capture`, { method: "POST", headers: { Authorization: rzpAuth(), "Content-Type": "application/json" }, body: JSON.stringify({ amount: au.amount, currency: "INR" }) }).catch(() => null);
+      if (c?.ok) pay = au; } }
+  if (!pay) return items.length ? "not_paid" : "no_payment";
+  const res = await fulfil(p.rzp_order_id, pay.id);
+  return res?.ok ? "fulfilled" : "failed";
+}
 async function fulfil(orderId: string, paymentId: string): Promise<any> {
   const { data: p } = await db.from("crave_payments").select("*").eq("rzp_order_id", orderId).maybeSingle();
   if (!p) return { ok: false, error: "Payment not found" };
@@ -409,6 +423,8 @@ const pub: Record<string, (b: any, req: Request) => Promise<Response>> = {
 
 const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
   async me(_b, phone) {
+    { const { data: ps } = await db.from("crave_payments").select("*").eq("phone", phone).eq("status", "created").gte("created_at", new Date(Date.now() - 3 * 864e5).toISOString()).limit(5);
+      for (const p of ps ?? []) await reconcile(p).catch(() => null); }
     await expireInactive(phone);
     const [{ data: c }, bal, { data: orders }, { data: pts }, { data: wal }] = await Promise.all([
       db.from("crave_customers").select("*").eq("phone", phone).single(),
@@ -840,6 +856,13 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     const r = await waFree(p, text, img, vid, s.id);
     if (r.status !== "sent") return fail(String(r.response?.error?.message ?? "Could not send").slice(0, 160));
     return out({ ok: true });
+  },
+  async pay_reconcile(_b, s) {
+    if (!["owner", "manager", "finance"].includes(s.role)) return fail("Only owner, manager and finance", 403);
+    const { data: ps } = await db.from("crave_payments").select("*").eq("status", "created").gte("created_at", new Date(Date.now() - 3 * 864e5).toISOString()).order("created_at");
+    const results: any[] = [];
+    for (const p of ps ?? []) results.push({ id: p.id, phone: p.phone, label: p.label, total: p.total, result: await reconcile(p) });
+    return out({ ok: true, checked: results.length, results });
   },
   async broadcast_report(b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
