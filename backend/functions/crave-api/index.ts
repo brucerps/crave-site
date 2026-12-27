@@ -207,6 +207,7 @@ async function confirmOrder(o: any) {
   // crave_ticket_confirmed (Utility, image header): ... Ticket ID: {{5}} ...
   // OLD crave_ticket_confirmed: Hi {{1}}, your {{2}} for {{3}} on {{4}} are confirmed. Ticket code: {{5}}. Show this QR at the entrance. See you on the dance floor!
   const to = phoneOf(o.details?.wa_to) ?? o.phone;
+  if (o.kind !== "booking" && Number(o.qty) > 1) return await confirmGroup(o, to);
   const res = o.kind === "booking"
     ? await wa(to, "crave_table_booked", [qrHeader(o), body(o.name, fmt(o.event_date), o.slot, o.table_no, String(o.qty), o.id)])
     : await wa(to, "crave_ticket_confirmed", [qrHeader(o), body(o.name, `${o.qty} ${o.qty > 1 ? "passes" : "pass"}`, o.event, fmt(o.event_date), o.id)]);
@@ -215,13 +216,38 @@ async function confirmOrder(o: any) {
   return res.status;
 }
 
+// Group tickets: every guest gets their own QR + code; each admits exactly one person, once.
+async function makePasses(o: any) {
+  const { data: have } = await db.from("crave_passes").select("*").eq("order_id", o.id).order("n");
+  if ((have ?? []).length >= o.qty) return have!;
+  const rows = []; for (let n = (have ?? []).length + 1; n <= o.qty; n++) rows.push({ id: "PS-" + rand(8), order_id: o.id, n, secret: rand(10) });
+  await db.from("crave_passes").insert(rows);
+  const { data } = await db.from("crave_passes").select("*").eq("order_id", o.id).order("n");
+  return data ?? [];
+}
+async function confirmGroup(o: any, to: string) {
+  const passes = await makePasses(o);
+  const st: string[] = [];
+  for (const p of passes) {
+    if (p.wa_status === "sent" || p.wa_status === "delivered" || p.wa_status === "read") { st.push(p.wa_status); continue; }
+    const r = await wa(to, "crave_ticket_confirmed", [qrHeader(p), body(o.name, `Guest ${p.n} of ${o.qty} pass (1 person)`, o.event, fmt(o.event_date), p.id)]);
+    await db.from("crave_passes").update({ wa_status: r.status }).eq("id", p.id); st.push(r.status);
+  }
+  const all = st.every((x) => x !== "failed") ? "sent" : st.some((x) => x !== "failed") ? "partial" : "failed";
+  await db.from("crave_orders").update({ wa_status: all }).eq("id", o.id);
+  await emailOrder(o, passes).catch(() => null);
+  return all;
+}
+
 // ---------- email (Resend) ----------
 const EMAIL_ON = () => !!(Deno.env.get("RESEND_API_KEY") && Deno.env.get("EMAIL_FROM"));
 const emailOk = (e: unknown) => typeof e === "string" && /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e.trim()) ? e.trim().toLowerCase() : null;
 const he = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-async function sendEmail(to: string, subject: string, title: string, lines: string[], code?: string, secret?: string) {
+async function sendEmail(to: string, subject: string, title: string, lines: string[], code?: string, secret?: string, passes?: any[]) {
   if (!EMAIL_ON()) return "not_configured";
-  const qr = code ? `<img src="${FN}/crave-qr?c=${code}${secret ? "&s=" + secret : ""}" width="220" height="220" alt="QR code ${he(code)}" style="display:block;margin:18px auto;background:#fff;padding:8px">` : "";
+  const qr = passes?.length ? passes.map((p) => `<div style="border-top:1px solid #2e271d;margin-top:18px;padding-top:14px;text-align:center"><p style="margin:0;color:#c9a65e;letter-spacing:2px;font-size:12px">GUEST ${p.n} OF ${passes.length} · ADMITS 1</p><img src="${FN}/crave-qr?c=${p.id}&s=${p.secret}" width="200" height="200" alt="QR ${he(p.id)}" style="display:block;margin:10px auto;background:#fff;padding:8px"><p style="font-family:Georgia,serif;font-size:20px;letter-spacing:3px;color:#ecd39b;margin:0">${he(p.id)}</p></div>`).join("")
+    : code ? `<img src="${FN}/crave-qr?c=${code}${secret ? "&s=" + secret : ""}" width="220" height="220" alt="QR code ${he(code)}" style="display:block;margin:18px auto;background:#fff;padding:8px">` : "";
+  if (passes?.length) code = undefined;
   const html = `<div style="background:#000;padding:30px 16px;font-family:Arial,sans-serif"><div style="max-width:480px;margin:0 auto;background:#0b0907;border:1px solid #2e271d;padding:28px;color:#f1ebe0">
 <p style="margin:0;color:#c9a65e;letter-spacing:3px;font-size:12px">THE CRAVE RESTOBAR</p><h1 style="font-family:Georgia,serif;font-weight:400;color:#ecd39b;margin:10px 0 14px;font-size:26px">${he(title)}</h1>
 ${lines.map((l) => `<p style="margin:6px 0;font-size:15px;line-height:1.5">${he(l)}</p>`).join("")}${qr}${code ? `<p style="text-align:center;font-family:Georgia,serif;font-size:22px;letter-spacing:3px;color:#ecd39b;margin:0">${he(code)}</p>` : ""}
@@ -231,10 +257,12 @@ ${lines.map((l) => `<p style="margin:6px 0;font-size:15px;line-height:1.5">${he(
   return r.ok ? "sent" : "failed";
 }
 async function customerEmail(phone: string) { const { data } = await db.from("crave_customers").select("email").eq("phone", phone).maybeSingle(); return data?.email as string | null; }
-async function emailOrder(o: any) {
+async function emailOrder(o: any, passes?: any[]) {
   const to = await customerEmail(o.phone); if (!to) return null;
   const st = o.kind === "booking"
     ? await sendEmail(to, `Table ${o.table_no} booked · ${fmt(o.event_date)}`, `Table ${o.table_no} is yours`, [`Hi ${o.name}, welcome to Crave!`, `${fmt(o.event_date)} at ${o.slot} · ${o.qty} guests`, `Booking code: ${o.id}`, "Show this QR at the entrance."], o.id, o.secret)
+    : passes?.length
+    ? await sendEmail(to, `Your ${o.qty} passes · ${o.event}`, o.event, [`Hi ${o.name}, your ${o.qty} passes are confirmed.`, `${fmt(o.event_date)} · ${o.slot ?? ""}`, `Booking: ${o.id}`, "Each guest has their own QR below. Every QR lets in one person, one time. Forward each guest their own pass."], undefined, undefined, passes)
     : await sendEmail(to, `Your tickets · ${o.event}`, o.event, [`Hi ${o.name}, your ${o.qty} ${o.qty > 1 ? "passes are" : "pass is"} confirmed.`, `${fmt(o.event_date)} · ${o.slot ?? ""}`, `Ticket code: ${o.id}`, "Show this QR at the entrance. See you on the dance floor!"], o.id, o.secret);
   await db.from("crave_orders").update({ email_status: st }).eq("id", o.id);
   return st;
@@ -436,6 +464,9 @@ const customer: Record<string, (b: any, phone: string) => Promise<Response>> = {
       db.from("crave_vouchers").select("id,secret,kind,value,remaining,valid_until,status,is_gift,owner_name,gift_message,buyer_phone,type_id,crave_voucher_types(title,note)").eq("owner_phone", phone).order("created_at", { ascending: false }).limit(30),
       db.from("crave_offer_claims").select("id,secret,valid_until,redeemed_at,crave_offers(title,detail,terms,outlet)").eq("phone", phone).order("created_at", { ascending: false }).limit(30),
       db.from("crave_memberships").select("id,secret,tier,ends,crave_tiers(name,points_per_100,cover_free,perks)").eq("phone", phone).gte("ends", today()).order("ends", { ascending: false }).limit(1).maybeSingle()]);
+    { const ids = (orders ?? []).filter((o: any) => o.kind !== "booking" && o.qty > 1).map((o: any) => o.id);
+      if (ids.length) { const { data: pz } = await db.from("crave_passes").select("id,order_id,n,secret,checked_in_at").in("order_id", ids).order("n");
+        for (const o of orders as any[]) o.passes = (pz ?? []).filter((p: any) => p.order_id === o.id); } }
     return out({ ok: true, customer: c, ...bal, can_redeem: bal.points >= MIN_REDEEM, orders, points_history: pts, wallet_history: wal, vouchers, offer_claims: claims, membership: tier.data ?? null });
   },
   async book(b, phone) {
@@ -619,6 +650,12 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
       return out(data);
     }
     if (!atCrave(s)) return fail("Door check-in is for Crave staff");
+    if (id.startsWith("PS-")) {
+      const { data: pd } = await db.rpc("crave_pass_checkin", { pid: id, sec, s: s.id });
+      if (pd) { const r = pd as any; if (r.order) delete r.order.secret; return out({ ...r, type: "entry" }); }
+      const { data: gs } = await db.rpc("crave_group_status", { oid: id });
+      if (gs) { const g = gs as any; return fail(`Group ticket for ${g.total}: each guest must show their own pass QR (${g.entered} of ${g.total} entered). Nobody admitted`); }
+    }
     const { data, error } = await db.rpc("crave_checkin", { oid: id, sec, s: s.id });
     if (error) return fail("Could not check in", 500);
     const r = data as any;
