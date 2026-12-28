@@ -891,7 +891,7 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
       threads: rows.map((r) => { const o = order.get(r.phone), y = pend.get(r.phone); return { ...r, name: cn.get(r.phone) || nm.get(r.phone) || r.name || "", bc: !r.last_chat_at,
         isnew: !!r.last_in_at && !everBooked.has(r.phone),
         order: o ? { at: o.created_at, text: o.kind === "booking" ? `Table ${o.table_no ?? ""} · ${o.qty} guests · ${fmt(o.event_date)}` : `${o.qty} × ${o.event}` } : null,
-        pending: y ? { at: y.created_at, text: `${inr(y.total)}${y.label ? " · " + y.label : ""}` } : null,
+        pending: y ? { at: y.created_at, text: `${inr(Number(y.total) / 100)}${y.label ? " · " + y.label : ""}` } : null,
         open: !!r.last_in_at && Date.now() - new Date(r.last_in_at).getTime() < 24 * 3600e3 }; }) });
   },
   async inbox_mark(b, s) {
