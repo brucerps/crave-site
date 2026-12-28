@@ -113,19 +113,23 @@ html.cc .wa,html.cc .wa *{cursor:auto}html.cc .wa button,html.cc .wa a,html.cc .
 .wc form .mn{left:10px;bottom:calc(100% + 6px)}.wl .hd{position:relative}.wl .hd .mn{right:10px;top:54px}
 .wc .no{flex:1;display:grid;place-content:center;text-align:center;gap:6px;padding:30px;color:var(--mute)}.wc .no h3{font-size:24px;text-transform:none}
 .wa .tg{font-size:11px;line-height:1;padding:4px 7px;border-radius:6px;flex:0 0 auto;background:#2b2417;color:#e2c88f}.wa .tg.p{background:#3a1f17;color:#ffb19d}.wa .tg.o{background:#15301f;color:#a6e3bb}
-.wl .bn{display:none}
+.bbar{display:none}@media print{.bbar{display:none!important}}
 @media(min-width:821px){.wl .fs{flex-wrap:wrap}}
 /* Phone: the inbox takes over the whole screen and works like an app */
 @media(max-width:820px){
 body:has(.wa){overflow:hidden}body:has(.wa) .top,body:has(.wa) nav.tabs,body:has(.wa) .test{display:none}
-main:has(.wa){padding:0}.wa{position:fixed;inset:0;z-index:40;height:auto;display:block;border:0;border-radius:0;background:#0b0907}
+body:has(.wa) main{padding:0}.wa{position:fixed;inset:0;z-index:40;height:auto;display:block;border:0;border-radius:0;background:#0b0907}
 .wl{height:100%;border-right:0;background:#0b0907;padding-top:env(safe-area-inset-top)}
 .wl .hd{padding:12px 8px 4px 18px}.wl .hd h2{font:600 27px/1.2 Montserrat,sans-serif;color:var(--ink);letter-spacing:-.01em}
 .wl .q{padding:6px 16px 10px}.wl .q input{height:44px;border-radius:24px}.wl .fs{padding:0 16px 10px;gap:8px}.wl .fs button{height:36px;font-size:14px;padding:0 14px}
 .wa .th{grid-template-columns:54px 1fr;gap:14px;padding:11px 16px}.wa .th .av{width:54px;height:54px;font-size:19px}.th .n{font-size:17px}.th .p{font-size:15px}.wa .th:hover,.wa .th.sel{background:none}.wa .th:active{background:#1a160f}
-.wl .bn{display:flex;border-top:1px solid var(--line);background:#0e0c09;padding:6px 4px max(6px,env(safe-area-inset-bottom));flex:0 0 auto}
-.wl .bn button{flex:1;display:grid;justify-items:center;gap:3px;font-size:12px;color:#b9ae9a;padding:4px 0;min-height:52px}.wl .bn span{position:relative;width:62px;height:30px;border-radius:16px;display:grid;place-items:center}.wl .bn svg{width:23px;height:23px}
-.wl .bn [aria-current]{color:var(--ink);font-weight:600}.wl .bn [aria-current] span{background:#4a3a16;color:#ffe3a1}.wl .bn .bd{position:absolute;right:4px;top:-4px;min-width:18px;height:18px;font-size:11px;padding:0 5px}
+.bbar{--bh:calc(65px + max(6px,env(safe-area-inset-bottom)));position:fixed;left:0;right:0;bottom:0;z-index:45;height:var(--bh);display:flex;align-items:flex-start;border-top:1px solid var(--line);background:#0e0c09;padding:6px 4px 0}
+.bbar button{flex:1;display:grid;justify-items:center;gap:3px;font:400 12px/1.3 Montserrat,sans-serif;color:#b9ae9a;padding:4px 0;min-height:52px;background:none;border:0;cursor:pointer}.bbar span{position:relative;width:62px;height:30px;border-radius:16px;display:grid;place-items:center}.bbar svg{width:23px;height:23px}
+.bbar [aria-current]{color:var(--ink);font-weight:600}.bbar [aria-current] span{background:#4a3a16;color:#ffe3a1}.bbar .bd{position:absolute;right:4px;top:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#f3d58a;color:#0b0907;font-size:11px;font-weight:600;display:grid;place-items:center}.bbar .bd[hidden]{display:none}
+body:has(.bbar) main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}body:has(.wa.ch) .bbar{display:none}
+body:has(.bbar) nav.tabs{flex-wrap:nowrap}body:has(.bbar) nav.tabs button{flex:0 0 auto}
+body:has(.bbar) nav.tabs [data-tab=inbox],body:has(.bbar) nav.tabs [data-tab=tonight],body:has(.bbar) nav.tabs [data-tab=broadcast],body:has(.bbar) nav.tabs [data-tab=door]{display:none}
+.wa:not(.ch) .wl{padding-bottom:calc(65px + max(6px,env(safe-area-inset-bottom)))}
 .wc{display:none}.wa.ch .wc{display:flex;position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100dvh);z-index:50;padding-top:env(safe-area-inset-top)}.wa.ch .wl{visibility:hidden}
 .wc .bk{display:grid}.wc .hd{padding-left:2px;gap:8px}.wc .hd .bk{width:36px}.wc .ms{padding:10px 12px}.wc .b{max-width:84%;font-size:16px}.wc form{padding:8px 8px max(8px,env(safe-area-inset-bottom))}}
 /* ---- brand (shared with the website) ---- */
@@ -290,7 +294,10 @@ let tab=null;
 function shell(){const t=TABS(S);if(!tab||!t.find(x=>x[0]===tab))tab=t[0][0];
   return `<header class="top">${WMK('wt')}<span class="ttl">Staff portal</span><div class="who"><b>${esc(S.name)}</b>${esc(S.outlet_name||OUT[S.outlet])} · ${esc(S.role)}</div><button id="lo">Log out</button></header>
   <div class="test" id="test"></div>
-  <nav class="tabs" role="tablist">${t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</nav><main id="pane"></main>`}
+  <nav class="tabs" role="tablist">${t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</nav><main id="pane"></main>${t.some(x=>x[0]==='inbox')?`<nav class="bbar" id="bbar" aria-label="Main">${[['inbox','Chats','chat'],['tonight','Bookings','cal'],['broadcast','Broadcast','horn'],['door','Scan QR','scan']].map(([k,l,i])=>`<button type="button" data-go="${k}"><span>${WI[i]}${k==='inbox'?'<b class="bd" id="bbun" hidden></b>':''}</span>${l}</button>`).join('')}</nav>`:''}`}
+let unreadT=0;
+function setUnread(n){const b=$('#bbun');if(b){b.hidden=!n;b.textContent=n>99?'99+':n}}
+async function pollUnread(){if(!S||!$('#bbar')||document.hidden||tab==='inbox'||innerWidth>820)return;const j=await api('inbox_list');if(j.ok)setUnread(j.threads.filter(t=>t.unread).length)}
 
 const WI={dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -326,7 +333,7 @@ wallet:()=>`<div class="card"><h2>Charge a wallet</h2><p class="sm">Ask the gues
   <p class="err" id="te"></p><button class="btn">Add to wallet</button></form><div id="tres"></div></div>`,
 orders:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Table orders</h2><div class="chips" id="ofil"><button class="chip" data-f="open" aria-pressed="true">Open</button><button class="chip" data-f="all" aria-pressed="false">Tonight</button></div></div><p class="sm">Orders from the table QR menu. Refreshes every 10 seconds and beeps for new ones.</p><div id="ol" style="margin-top:12px"></div></div>`,
 qrs:()=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Table QR codes</h2><button class="btn o" style="width:auto;margin:0" onclick="window.print()">Print</button></div><p class="sm">Print and put one on each table. Guests scan it to open the menu and order for that table.</p><div id="ql" class="qgrid"></div></div>`,
-inbox:()=>`<div class="wa" id="wa"><section class="wl" aria-label="Chats"><div class="hd"><h2>Chats</h2>${S.role==='owner'?`<button type="button" class="ic" id="ibmn" aria-label="More options" aria-expanded="false">${WI.dots}</button><div class="mn" id="ibmm" hidden><button type="button" id="ibsub">Reconnect inbox to Meta</button></div>`:''}</div><div class="q"><input id="ibq" type="search" placeholder="Search name, number or message" aria-label="Search chats" autocomplete="off"></div><div class="fs" id="ibfs"></div><div class="ls" id="ibl"><p class="mt">Loading…</p></div><div class="bn" id="ibbn"></div></section><section class="wc" id="ibt" aria-label="Conversation"></section></div>`,
+inbox:()=>`<div class="wa" id="wa"><section class="wl" aria-label="Chats"><div class="hd"><h2>Chats</h2>${S.role==='owner'?`<button type="button" class="ic" id="ibmn" aria-label="More options" aria-expanded="false">${WI.dots}</button><div class="mn" id="ibmm" hidden><button type="button" id="ibsub">Reconnect inbox to Meta</button></div>`:''}</div><div class="q"><input id="ibq" type="search" placeholder="Search name, number or message" aria-label="Search chats" autocomplete="off"></div><div class="fs" id="ibfs"></div><div class="ls" id="ibl"><p class="mt">Loading…</p></div></section><section class="wc" id="ibt" aria-label="Conversation"></section></div>`,
 broadcast:()=>`<div class="card"><h2>WhatsApp broadcast</h2><p class="sm">Send a message with a photo or video to an Excel list of numbers, or to guests who opted in. It goes from Crave’s WhatsApp number using a Meta-approved Marketing template. People who reply STOP are skipped automatically.</p>
   <form id="bcf" novalidate>
   <label>Send to</label><div class="chips" id="bcsrc" style="margin-top:6px"><button type="button" class="chip" data-src="type" aria-pressed="true">Type numbers</button><button type="button" class="chip" data-src="file" aria-pressed="false">Excel / CSV list</button><button type="button" class="chip" data-src="db" aria-pressed="false">Crave guests (opted in)</button></div>
@@ -485,7 +492,7 @@ inbox(){
   const drawList=()=>{const rows=shown(),un=threads.filter(t=>t.unread).length;
     const sig=JSON.stringify([filter,q,cur,un,bcCount,bcOn,new Date().getDate(),rows.map(t=>[t.phone,t.name,t.last_text,t.last_dir,t.last_chat_at||t.last_at,t.unread,t.fav,t.isnew,t.order,t.pending])]);if(sig===sigL)return;sigL=sig;
     const N=f=>{const n=threads.filter(f).length;return n?' '+n:''};
-    $('#ibbn').innerHTML=[['inbox','Chats','chat'],['tonight','Bookings','cal'],['broadcast','Broadcast','horn'],['door','Scan QR','scan']].filter(b=>document.querySelector(`nav.tabs [data-tab=${b[0]}]`)).map(([k,l,i])=>`<button type="button" data-go="${k}"${k==='inbox'?' aria-current="page"':''}><span>${WI[i]}${k==='inbox'&&un?`<b class="bd">${un}</b>`:''}</span>${l}</button>`).join('');
+    setUnread(un);
     const fl=$('#ibfs').scrollLeft;
     $('#ibfs').innerHTML=[['all','All'],['unread','Unread'+(un?' '+un:'')],['fav','Favourites'],['new','New customer'+N(t=>t.isnew)],['order','New order'+N(t=>t.order)],['pending','Pending payment'+N(t=>t.pending)],['bc','Broadcasts'+(bcCount?' '+bcCount:'')]].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${!q&&filter===k}">${l}</button>`).join('');$('#ibfs').scrollLeft=fl;
     const el=$('#ibl'),top=el.scrollTop;
@@ -539,7 +546,6 @@ inbox(){
       const j=await api('inbox_reply',{phone:p,text,image_url,video_url});if(!j.ok){err(j.error);return}
       delete drafts[p];if(p===cur){att=null;showAtt();$('#ibr').value='';$('#ibr').style.height='44px';$('#ibm').dataset.stick='1';$('#ibr').focus();await thread()}list()}
     finally{busy=false;if(live()&&$('#ibg'))$('#ibg').disabled=false}};
-  $('#ibbn').onclick=e=>{const b=e.target.closest('[data-go]');if(b&&b.dataset.go!=='inbox'){openTab(b.dataset.go);scrollTo(0,0);const n=document.querySelector('nav.tabs [aria-selected=true]');if(n)n.scrollIntoView({block:'nearest',inline:'center'})}};
   $('#ibl').onclick=e=>{const b=e.target.closest('[data-ph]');if(b)open(b.dataset.ph)};
   $('#ibfs').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;q='';$('#ibq').value='';keep=new Set();drawList();$('#ibl').scrollTop=0;if(filter==='bc'&&!bcOn)list()};
   $('#ibq').oninput=()=>{const first=!q;q=$('#ibq').value.trim();drawList();if(first&&q&&!bcOn)list()};
@@ -607,7 +613,7 @@ report(){const load=async()=>{$('#rout').innerHTML='<p class="sm">Loading…</p>
 
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#prc');if(!b)return;b.disabled=true;b.textContent='Checking with Razorpay…';const j=await api('pay_reconcile',{});b.disabled=false;b.textContent='Check stuck payments';const L={fulfilled:'✓ Paid, ticket issued and sent',not_paid:'Not paid',no_payment:'Guest did not pay',failed:'Paid, but issuing failed. Check Alerts'};$('#prcr').innerHTML=j.ok?(j.results.length?j.results.map(r=>`${esc(r.label)} · +91 ${esc(r.phone)} · ₹${(r.total/100).toFixed(2)} → <b>${esc(L[r.result]||r.result)}</b>`).join('<br>'):'No stuck payments.'):esc(j.error)});
 async function badge(){if(!S||!['owner','manager','finance'].includes(S.role))return;const j=await api('alerts',{});const n=j.ok?j.alerts.filter(a=>!a.seen).length:0;const b=document.querySelector('[data-tab="alerts"]');if(b)b.textContent=n?`Alerts (${n})`:'Alerts'}
-function openTab(k){stopCam();tab=k;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));$('#pane').innerHTML=V[k]();M[k]()}
+function openTab(k){stopCam();tab=k;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));document.querySelectorAll('#bbar [data-go]').forEach(b=>b.dataset.go===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('#pane').innerHTML=V[k]();M[k]()}
 function draw(){const app=$('#app');
   if(!S){app.innerHTML=loginView();$('#pin').focus();
     $('#lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;const j=await api('staff_login',{pin:$('#pin').value});b.disabled=false;
@@ -615,7 +621,8 @@ function draw(){const app=$('#app');
       S={token:j.token,...j.staff};try{sessionStorage.setItem('crave-staff',JSON.stringify(S))}catch(x){}playIntro(true);draw()};return}
   app.innerHTML=shell();$('#lo').onclick=logout;
   document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openTab(b.dataset.tab)};
-  openTab(tab);badge();
+  if($('#bbar')){$('#bbar').onclick=e=>{const b=e.target.closest('[data-go]');if(b&&b.dataset.go!==tab){openTab(b.dataset.go);scrollTo(0,0)}};clearInterval(unreadT);unreadT=setInterval(pollUnread,60000)}
+  openTab(tab);badge();pollUnread();
   api('config').then(c=>{if(c&&c.test_mode){const t=$('#test');if(t){t.style.display='block';t.textContent=(!c.whatsapp?'Test mode: WhatsApp not connected yet. ':'')+(!c.payments?'Payments are simulated until Razorpay is connected.':'')}}});
 }
 draw();
