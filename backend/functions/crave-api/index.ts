@@ -861,13 +861,28 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (!sub?.success) return fail("Meta refused: " + String(sub?.error?.message ?? "unknown").slice(0, 200));
     return out({ ok: true, apps });
   },
-  async inbox_list(_b, s) {
+  async inbox_list(b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
-    const { data } = await db.from("crave_wa_inbox").select("phone,name,last_text,last_in_at,last_at,unread").order("last_at", { ascending: false, nullsFirst: false }).limit(200);
-    const ps = (data ?? []).map((r: any) => r.phone);
-    const { data: cs } = ps.length ? await db.from("crave_customers").select("phone,name").in("phone", ps) : { data: [] };
-    const cn = new Map((cs ?? []).map((c: any) => [c.phone, c.name]));
-    return out({ ok: true, threads: (data ?? []).map((r: any) => ({ ...r, name: cn.get(r.phone) || r.name || "", open: !!r.last_in_at && Date.now() - new Date(r.last_in_at).getTime() < 24 * 3600e3 })), unread: (data ?? []).reduce((a: number, r: any) => a + (r.unread || 0), 0) });
+    const cols = "phone,name,last_text,last_in_at,last_at,last_chat_at,last_dir,unread,fav";
+    // Real conversations only. People who were only sent a broadcast are a separate list, so they never bury a reply.
+    const { data: chats, error } = await db.from("crave_wa_inbox").select(cols).not("last_chat_at", "is", null).order("last_chat_at", { ascending: false }).limit(500);
+    if (error) return fail("Could not load chats", 500);
+    const { data: bc, count } = await db.from("crave_wa_inbox").select(cols, { count: "exact" }).is("last_chat_at", null).order("last_at", { ascending: false, nullsFirst: false }).limit(b.bc ? 1000 : 1);
+    const rows = [...(chats ?? []), ...(b.bc ? bc ?? [] : [])] as any[];
+    const cn = new Map<string, string>();
+    for (let i = 0; i < rows.length; i += 150) { const { data: cs } = await db.from("crave_customers").select("phone,name").in("phone", rows.slice(i, i + 150).map((r) => r.phone)); for (const c of cs ?? []) if (c.name) cn.set(c.phone, c.name); }
+    return out({ ok: true, bc_count: count ?? 0, bc_loaded: !!b.bc, unread: rows.reduce((n, r) => n + (r.unread || 0), 0),
+      threads: rows.map((r) => ({ ...r, name: cn.get(r.phone) || r.name || "", bc: !r.last_chat_at, open: !!r.last_in_at && Date.now() - new Date(r.last_in_at).getTime() < 24 * 3600e3 })) });
+  },
+  async inbox_mark(b, s) {
+    if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
+    const p = phoneOf(b.phone); if (!p) return fail("Bad number");
+    const up: Record<string, unknown> = {};
+    if (typeof b.fav === "boolean") up.fav = b.fav;
+    if (b.unread === true) up.unread = 1;
+    if (!Object.keys(up).length) return fail("Nothing to change");
+    const { error } = await db.from("crave_wa_inbox").update(up).eq("phone", p);
+    return error ? fail("Could not save", 500) : out({ ok: true });
   },
   async inbox_thread(b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
@@ -892,6 +907,7 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (!th?.last_in_at || Date.now() - new Date(th.last_in_at).getTime() > 24 * 3600e3) return fail("More than 24 hours since they last messaged. WhatsApp only allows a broadcast template now (use the WhatsApp broadcast tab).");
     const r = await waFree(p, text, img, vid, s.id);
     if (r.status !== "sent") return fail(String(r.response?.error?.message ?? "Could not send").slice(0, 160));
+    await db.from("crave_wa_inbox").update({ last_chat_at: new Date().toISOString(), last_dir: "out", last_text: (text || (vid ? "[video]" : "[image]")).slice(0, 200) }).eq("phone", p);
     return out({ ok: true });
   },
   async pay_reconcile(_b, s) {
@@ -1087,7 +1103,7 @@ async function hooks(req: Request, hook: string): Promise<Response> {
         const txt = String(m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? m[m.type]?.caption ?? "").slice(0, 2000);
         const nm = String((ch.value?.contacts ?? []).find((c: any) => phoneOf(c.wa_id) === pi)?.profile?.name ?? "").slice(0, 60);
         const { data: th } = await db.from("crave_wa_inbox").select("unread,name").eq("phone", pi).maybeSingle();
-        await db.from("crave_wa_inbox").upsert({ phone: pi, last_in_at: at, last_at: at, last_text: (txt || `[${m.type}]`).slice(0, 200), unread: (th?.unread ?? 0) + 1, name: nm || th?.name || null });
+        await db.from("crave_wa_inbox").upsert({ phone: pi, last_in_at: at, last_at: at, last_chat_at: at, last_dir: "in", last_text: (txt || `[${m.type}]`).slice(0, 200), unread: (th?.unread ?? 0) + 1, name: nm || th?.name || null });
         const mt = ["image", "video", "audio", "document", "sticker", "location"].includes(m.type) ? m.type : null;
         let murl: string | null = null;
         if (mt && m[mt]?.id) murl = await saveWaMedia(String(m[mt].id), String(m[mt].mime_type ?? ""));
