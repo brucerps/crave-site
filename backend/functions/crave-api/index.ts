@@ -868,11 +868,31 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     const { data: chats, error } = await db.from("crave_wa_inbox").select(cols).not("last_chat_at", "is", null).order("last_chat_at", { ascending: false }).limit(500);
     if (error) return fail("Could not load chats", 500);
     const { data: bc, count } = await db.from("crave_wa_inbox").select(cols, { count: "exact" }).is("last_chat_at", null).order("last_at", { ascending: false, nullsFirst: false }).limit(b.bc ? 1000 : 1);
-    const rows = [...(chats ?? []), ...(b.bc ? bc ?? [] : [])] as any[];
+    // Labels come from real bookings and payments, so nobody has to tag chats by hand.
+    const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
+    const [{ data: ords }, { data: pays }, { data: favs }] = await Promise.all([
+      db.from("crave_orders").select("phone,name,kind,event,event_date,slot,qty,table_no,status,created_at").order("created_at", { ascending: false }).limit(1000),
+      db.from("crave_payments").select("phone,total,label,status,created_at").gte("created_at", ago(3)).order("created_at", { ascending: false }).limit(500),
+      db.from("crave_wa_inbox").select(cols).is("last_chat_at", null).eq("fav", true).limit(200)]);
+    const everBooked = new Set((ords ?? []).map((o: any) => o.phone));
+    const order = new Map<string, any>(), pend = new Map<string, any>(), nm = new Map<string, string>();
+    for (const o of (ords ?? []) as any[]) { if (o.name && !nm.has(o.phone)) nm.set(o.phone, o.name); if (o.status === "confirmed" && o.created_at >= ago(7) && !order.has(o.phone)) order.set(o.phone, o); }
+    for (const x of (pays ?? []) as any[]) if (!pend.has(x.phone)) pend.set(x.phone, x); // newest attempt per person
+    for (const [ph, x] of pend) if (x.status !== "created" || (order.get(ph)?.created_at ?? "") > x.created_at) pend.delete(ph);
+    const byPhone = new Map<string, any>();
+    for (const r of [...(chats ?? []), ...(favs ?? []), ...(b.bc ? bc ?? [] : [])] as any[]) if (!byPhone.has(r.phone)) byPhone.set(r.phone, r);
+    const miss = [...new Set([...order.keys(), ...pend.keys()])].filter((x) => !byPhone.has(x));
+    for (let i = 0; i < miss.length; i += 150) { const { data: more } = await db.from("crave_wa_inbox").select(cols).in("phone", miss.slice(i, i + 150)); for (const r of more ?? []) byPhone.set(r.phone, r); }
+    for (const ph of miss) if (!byPhone.has(ph)) byPhone.set(ph, { phone: ph, name: null, last_text: null, last_in_at: null, last_at: null, last_chat_at: null, last_dir: null, unread: 0, fav: false, none: true });
+    const rows = [...byPhone.values()];
     const cn = new Map<string, string>();
     for (let i = 0; i < rows.length; i += 150) { const { data: cs } = await db.from("crave_customers").select("phone,name").in("phone", rows.slice(i, i + 150).map((r) => r.phone)); for (const c of cs ?? []) if (c.name) cn.set(c.phone, c.name); }
     return out({ ok: true, bc_count: count ?? 0, bc_loaded: !!b.bc, unread: rows.reduce((n, r) => n + (r.unread || 0), 0),
-      threads: rows.map((r) => ({ ...r, name: cn.get(r.phone) || r.name || "", bc: !r.last_chat_at, open: !!r.last_in_at && Date.now() - new Date(r.last_in_at).getTime() < 24 * 3600e3 })) });
+      threads: rows.map((r) => { const o = order.get(r.phone), y = pend.get(r.phone); return { ...r, name: cn.get(r.phone) || nm.get(r.phone) || r.name || "", bc: !r.last_chat_at,
+        isnew: !!r.last_in_at && !everBooked.has(r.phone),
+        order: o ? { at: o.created_at, text: o.kind === "booking" ? `Table ${o.table_no ?? ""} · ${o.qty} guests · ${fmt(o.event_date)}` : `${o.qty} × ${o.event}` } : null,
+        pending: y ? { at: y.created_at, text: `${inr(y.total)}${y.label ? " · " + y.label : ""}` } : null,
+        open: !!r.last_in_at && Date.now() - new Date(r.last_in_at).getTime() < 24 * 3600e3 }; }) });
   },
   async inbox_mark(b, s) {
     if (!["owner", "manager"].includes(s.role)) return fail("Only owner and manager", 403);
@@ -881,7 +901,7 @@ const staff: Record<string, (b: any, s: Staff) => Promise<Response>> = {
     if (typeof b.fav === "boolean") up.fav = b.fav;
     if (b.unread === true) up.unread = 1;
     if (!Object.keys(up).length) return fail("Nothing to change");
-    const { error } = await db.from("crave_wa_inbox").update(up).eq("phone", p);
+    const { error } = await db.from("crave_wa_inbox").upsert({ phone: p, ...up }, { onConflict: "phone" });
     return error ? fail("Could not save", 500) : out({ ok: true });
   },
   async inbox_thread(b, s) {
